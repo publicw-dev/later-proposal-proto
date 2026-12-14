@@ -7,6 +7,7 @@ const K = {
   doneGems: "lp5_done_gems",
   reflect: "lp5_reflect",
   step: "lp5_step",
+  lastSave: "lp5_last_save",
 };
 
 let allowlist = null;
@@ -17,7 +18,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r22";
+const ASSET_V = "r23";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -158,6 +159,7 @@ function matchedNames(gem) {
 function todayGems() {
   const p = profile();
   if (!p || !gems) return [];
+  const tastes = tasteList();
   const scored = gems.items
     .map((g) => ({ g, s: scoreGem(g, p.band), hits: matchedNames(g) }))
     .filter((x) => x.s >= 0)
@@ -165,17 +167,24 @@ function todayGems() {
   if (!scored.length) return [];
 
   const named = scored.filter((x) => x.hits.length);
-  const heroPool = named.length ? named : scored;
-  const hero = heroPool[0].g;
+  const intake = scored.filter((x) => x.g.intake);
+  const feeding = scored.filter((x) => x.g.feedsTaste !== false);
 
-  const alts = scored
+  let hero;
+  if (named.length) hero = named[0].g;
+  else if (!tastes.length && intake.length) hero = intake[0].g;
+  else if (feeding.length) hero = feeding[0].g;
+  else hero = scored[0].g;
+
+  const pool = feeding.length ? feeding : scored;
+  const alts = pool
     .filter((x) => x.g.id !== hero.id)
     .filter((x) => x.g.kind !== hero.kind)
     .slice(0, 2)
     .map((x) => x.g);
 
   if (alts.length < 2) {
-    for (const x of scored) {
+    for (const x of pool) {
       if (alts.length >= 2) break;
       if (x.g.id === hero.id || alts.includes(x.g)) continue;
       alts.push(x.g);
@@ -423,6 +432,9 @@ function renderHome() {
   const picks = todayGems();
   const done = doneMap();
   const doneToday = picks.filter((g) => done[g.id] === todayKey());
+  const lastSave = isLookOnly() ? null : read(K.lastSave, null);
+  const lastSaveOk =
+    lastSave && lastSave.day === todayKey() && Array.isArray(lastSave.names) && lastSave.names.length;
 
   $("#eyebrow").textContent = isLookOnly()
     ? "미리보기 · 저장되지 않음"
@@ -437,6 +449,10 @@ function renderHome() {
   const heroMeta = hero
     ? [hero.place, hero.minutes ? `약 ${hero.minutes}분` : ""].filter(Boolean).join(" · ")
     : "";
+  const heroNote =
+    hero && hero.feedsTaste === false
+      ? `<p class="legal-line">이 일은 추천을 바꾸지 않습니다.</p>`
+      : "";
 
   const tasteAfter = tastes.length
     ? `<div class="taste-chips after">${tastes
@@ -448,7 +464,8 @@ function renderHome() {
 
   main().innerHTML = `
     ${isLookOnly() ? `<p class="banner">미리보기입니다. 적어 보셔도 저장되지 않습니다.</p>` : ""}
-    ${doneToday.length ? `<p class="toast-ok">${catalog.home.doneToday}</p>` : ""}
+    ${lastSaveOk ? `<p class="toast-ok">좋아하는 것에 넣었습니다: ${lastSave.names.join(", ")}</p>` : ""}
+    ${doneToday.length && !lastSaveOk ? `<p class="toast-ok">${catalog.home.doneToday}</p>` : ""}
     <div class="cards">
       ${
         hero
@@ -460,6 +477,7 @@ function renderHome() {
           <h3>${hero.title}</h3>
           <p>${hero.oneLiner}</p>
           ${heroHits.length ? `<p class="match">${heroHits.join(" · ")}</p>` : ""}
+          ${heroNote}
           <div class="cta-row"><span>${heroDone ? "다시 보기" : catalog.home.open}</span></div>
         </button>`
           : `<p class="banner">오늘은 고를 일이 없습니다.</p>`
@@ -707,6 +725,7 @@ function renderGem(id) {
     doneBtn.onclick = () => {
       const captureIn = $("#captureIn");
       const captured = captureIn ? (captureIn.value || "").trim() : "";
+      const savedNames = [];
       if (cap) {
         if (cap.required && !captured) {
           const err = $("#captureErr");
@@ -714,8 +733,14 @@ function renderGem(id) {
           if (captureIn) captureIn.focus();
           return;
         }
-        if (cap.alsoAdd) addTaste(cap.kind || "musician", cap.alsoAdd);
-        if (captured) addTaste(cap.kind || "musician", captured);
+        if (cap.alsoAdd) {
+          addTaste(cap.kind || "other", cap.alsoAdd);
+          savedNames.push(cap.alsoAdd);
+        }
+        if (captured) {
+          addTaste(cap.kind || "other", captured);
+          if (!savedNames.includes(captured)) savedNames.push(captured);
+        }
         track("taste_capture", { id: g.id, named: !!captured });
       }
       if (reflectIn) {
@@ -723,10 +748,13 @@ function renderGem(id) {
         map[stepKey(id)] = reflectIn.value.trim().slice(0, 120);
         write(K.reflect, map);
       }
+      if (savedNames.length) {
+        write(K.lastSave, { day: todayKey(), names: savedNames, gem: g.id });
+      }
       const d = read(K.doneGems, {});
       d[g.id] = todayKey();
       write(K.doneGems, d);
-      track("gem_done", { id: g.id });
+      track("gem_done", { id: g.id, saved: savedNames });
       go("#/");
     };
   }
