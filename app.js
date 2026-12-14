@@ -1,12 +1,12 @@
 const K = {
-  done: "lp3_done",
-  notes: "lp3_notes",
-  dates: "lp3_dates",
-  checks: "lp3_checks",
-  events: "lp3_events",
-  seen: "lp3_seen",
-  consent: "lp3_consent",
-  profile: "lp3_profile",
+  done: "lp4_done",
+  notes: "lp4_notes",
+  dates: "lp4_dates",
+  checks: "lp4_checks",
+  events: "lp4_events",
+  seen: "lp4_seen",
+  consent: "lp4_consent",
+  profile: "lp4_profile",
 };
 
 let ladder = null;
@@ -29,6 +29,8 @@ const read = (k, fb) => {
   }
 };
 const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const fmt = (s, map) =>
+  Object.entries(map).reduce((acc, [key, val]) => acc.replaceAll(`{${key}}`, val), s);
 
 function track(id, extra = {}) {
   const ev = read(K.events, []);
@@ -43,24 +45,20 @@ function setProfile(p) {
   write(K.profile, p);
   track("profile_set", { age: p.age, gender: p.gender, band: p.band });
 }
-
 function bandForAge(age) {
-  return catalog.bands.find((b) => age >= b.min && age <= b.max) || catalog.bands[catalog.bands.length - 1];
+  return catalog.bands.find((b) => age >= b.min && age <= b.max) || catalog.bands.at(-1);
 }
-
 function oneLiner(cardId, bandId, gender) {
   const block = catalog.copy[cardId] || {};
   const byBand = block[bandId] || {};
   if (gender && gender !== "unset" && byBand[gender]) return byBand[gender];
   if (byBand.default) return byBand.default;
-  return block.default || catalog.cards[cardId]?.title || "";
+  return block.default || "";
 }
-
 function homeCards() {
   const p = profile();
   if (!p) return [];
-  const ids = catalog.mix[p.band] || ["F", "B", "D"];
-  return ids.map((id) => ({
+  return (catalog.mix[p.band] || ["F", "B", "D"]).map((id) => ({
     ...catalog.cards[id],
     oneLiner: oneLiner(id, p.band, p.gender),
   }));
@@ -80,31 +78,27 @@ function checksMap() {
 }
 
 function isStepDone(step) {
-  const done = doneMap();
   if (step.kind === "checks") {
     const ch = checksMap();
     return (step.checks || []).every((c) => ch[c.id]);
   }
   if (step.kind === "note") {
-    const text = (notesMap()[step.id] || "").trim();
-    if (!text) return false;
+    if (!(notesMap()[step.id] || "").trim()) return false;
     if (step.needsDate && !datesMap()[step.id]) return false;
-    return !!done[step.id];
+    return !!doneMap()[step.id];
   }
-  return !!done[step.id];
+  return !!doneMap()[step.id];
 }
 
 function unlockBooking(step) {
   if (step.kind !== "booking") return true;
-  const need = step.unlockAfter || [];
   const byId = Object.fromEntries(ladder.steps.map((s) => [s.id, s]));
-  return need.every((id) => isStepDone(byId[id]));
+  return (step.unlockAfter || []).every((id) => isStepDone(byId[id]));
 }
 
 function ladderProgress() {
-  const steps = ladder.steps;
-  const n = steps.filter(isStepDone).length;
-  return { n, total: steps.length, pct: Math.round((n / steps.length) * 100) };
+  const n = ladder.steps.filter(isStepDone).length;
+  return { n, total: ladder.steps.length };
 }
 
 function parseRoute() {
@@ -129,8 +123,9 @@ function openExt(urlKey, discKey) {
   const text = allowlist.disclaimers[discKey] || allowlist.disclaimers["예약"];
   if (!u) return;
   pendingHref = u.href;
-  $("#dlgTitle").textContent = "외부 사이트로 이동합니다";
-  $("#dlgText").textContent = `${text}\n\n이동: ${u.label} (${u.host})`;
+  $("#dlgTitle").textContent = allowlist.dialog.title;
+  $("#dlgText").textContent = `${text}\n\n${u.label} (${u.host})`;
+  $("#dlgOk").textContent = allowlist.dialog.ok;
   $("#dlg").showModal();
 }
 
@@ -148,32 +143,42 @@ function baseUrl() {
   return `${location.origin}${location.pathname}`;
 }
 
+function syncChrome() {
+  $(".brand").textContent = catalog.shell.brand;
+  $("#btnSend").textContent = catalog.shell.send;
+  $("#btnDisclaimer").textContent = catalog.shell.notice;
+  document.title = catalog.shell.brand;
+}
+
+function bindGoes() {
+  main().querySelectorAll("[data-go]").forEach((b) =>
+    b.addEventListener("click", () => go(b.dataset.go))
+  );
+}
+
 function renderProfile() {
   const cur = profile() || { age: "", gender: "unset" };
-  $("#eyebrow").textContent = "나 · 맞춤 입력";
+  const pf = catalog.profile;
+  $("#eyebrow").textContent = catalog.shell.eyebrow;
   main().innerHTML = `
-    <p class="headline">나이와 성별</p>
-    <p class="banner">${catalog.profileNotice}</p>
-    <label class="date-lab">만 나이
-      <input type="number" id="ageIn" min="${catalog.rules.ageMin}" max="${catalog.rules.ageMax}" value="${cur.age || ""}" placeholder="예: 57" />
+    <p class="headline">${pf.headline}</p>
+    <p class="banner">${pf.notice}</p>
+    <label class="date-lab">${pf.ageLabel}
+      <input type="number" id="ageIn" min="${catalog.rules.ageMin}" max="${catalog.rules.ageMax}" value="${cur.age || ""}" placeholder="${pf.agePlaceholder}" />
     </label>
-    <p class="legal-line">중년/장년 라벨 대신, 숫자로 맞춰 제안합니다. 기대여명은 계산하지 않습니다.</p>
-    <p class="kicker" style="margin-top:14px">성별 (선택 · 기본: 밝히지 않음)</p>
+    <p class="legal-line">${pf.ageHelp}</p>
+    <p class="kicker" style="margin-top:14px">${pf.genderKicker}</p>
+    <p class="legal-line">${pf.genderHelp}</p>
     <div class="stage-toggle" id="genderToggle">
-      ${[
-        ["unset", "밝히지 않음"],
-        ["female", "여성"],
-        ["male", "남성"],
-        ["other", "기타"],
-      ]
+      ${Object.entries(pf.gender)
         .map(
           ([id, label]) =>
             `<button type="button" data-g="${id}" class="${(cur.gender || "unset") === id ? "is-on" : ""}">${label}</button>`
         )
         .join("")}
     </div>
-    <button type="button" class="btn primary block" id="saveProfile">이 나이로 제안 보기</button>
-    <button type="button" class="btn ghost block" data-go="#/">취소</button>
+    <button type="button" class="btn primary block" id="saveProfile">${pf.save}</button>
+    <button type="button" class="btn ghost block" data-go="#/">${pf.cancel}</button>
   `;
   let gender = cur.gender || "unset";
   main().querySelectorAll("[data-g]").forEach((b) =>
@@ -185,7 +190,7 @@ function renderProfile() {
   $("#saveProfile").onclick = () => {
     const age = Number($("#ageIn").value);
     if (!Number.isFinite(age) || age < catalog.rules.ageMin || age > catalog.rules.ageMax) {
-      $("#saveProfile").textContent = `${catalog.rules.ageMin}–${catalog.rules.ageMax} 사이를 입력`;
+      $("#saveProfile").textContent = pf.ageError;
       return;
     }
     const band = bandForAge(age);
@@ -196,12 +201,12 @@ function renderProfile() {
 }
 
 function renderConsent() {
-  $("#eyebrow").textContent = "열기 전 확인";
+  $("#eyebrow").textContent = "열기 전에";
   main().innerHTML = `
-    <p class="headline">이 칸을 열까요?</p>
-    <p class="banner">${ladder.consentBlock}</p>
-    <button type="button" class="btn primary block" id="consentYes">내가 진행합니다</button>
-    <button type="button" class="btn ghost block" id="consentNo">지금은 열지 않음</button>
+    <p class="headline">이 화면을 열어 볼까요?</p>
+    <p class="banner" style="white-space:pre-wrap">${ladder.consentBlock}</p>
+    <button type="button" class="btn primary block" id="consentYes">${ladder.consentYes}</button>
+    <button type="button" class="btn ghost block" id="consentNo">${ladder.consentNo}</button>
   `;
   $("#consentYes").onclick = () => {
     localStorage.setItem(K.consent, "1");
@@ -210,40 +215,38 @@ function renderConsent() {
   };
   $("#consentNo").onclick = () => {
     track("consent_no");
-    main().innerHTML = `<p class="headline">닫았습니다.</p><p class="lead">보낸 사람에게 알림이 가지 않습니다.</p>`;
+    main().innerHTML = `<p class="headline">${ladder.consentClosed}</p>`;
   };
 }
 
 function renderHome() {
   const fromChild = parseRoute().params.get("from") === "child";
   if (fromChild && localStorage.getItem(K.consent) !== "1") return renderConsent();
+  if (!profile()) return renderProfile();
 
   const p = profile();
-  if (!p) return renderProfile();
-
   const cards = homeCards();
   const pr = ladderProgress();
-  const headline = catalog.headlines[p.band] || ladder.parentHeadline;
+  const gLabel = catalog.profile.gender[p.gender] || catalog.profile.gender.unset;
 
   $("#eyebrow").textContent = fromChild
-    ? "가족이 보낸 화면 · 이 기기에만 저장"
-    : `맞춤 · ${p.bandLabel} · 만 ${p.age}세`;
+    ? "가족이 보내신 화면"
+    : `${p.bandLabel} · 만 ${p.age}세`;
 
   main().innerHTML = `
     <p class="legal-line">${ladder.parentSub}</p>
     ${fromChild ? `<p class="banner">${ladder.fromChildBanner}</p>` : ""}
-    <p class="headline">${headline}</p>
-    <p class="legal-line">성별: ${
-      { unset: "밝히지 않음", female: "여성", male: "남성", other: "기타" }[p.gender] || "밝히지 않음"
-    } · <button type="button" class="linkish" data-go="#/profile">나이·성별 바꾸기</button></p>
+    <p class="headline">${catalog.headlines[p.band]}</p>
+    <p class="legal-line">${gLabel} · <button type="button" class="linkish" data-go="#/profile">${catalog.home.changeProfile}</button></p>
     <div class="cards">
       ${cards
         .map((c) => {
-          const extra = c.opensLadder ? `${pr.n}/${pr.total} 칸` : "열기";
-          return `<button type="button" class="card" data-go="${
-            c.opensLadder ? "#/ladder" : `#/card/${c.id}`
-          }">
-            <p class="kicker">제안 ${c.id}</p>
+          const extra = c.opensLadder
+            ? pr.n
+              ? fmt(catalog.home.travelExtra, { n: String(pr.n) })
+              : catalog.home.travelExtraNone
+            : c.cta;
+          return `<button type="button" class="card" data-go="${c.opensLadder ? "#/ladder" : `#/card/${c.id}`}">
             <h2>${c.title}</h2>
             <p>${c.oneLiner}</p>
             <div class="cta-row"><span>${c.cta}</span><span>${extra}</span></div>
@@ -252,53 +255,92 @@ function renderHome() {
         .join("")}
     </div>
     <div class="nav-row">
-      <button type="button" class="btn ghost" data-go="#/send">자녀용 보내기</button>
-      <button type="button" class="btn ghost" data-go="#/profile">나이·성별</button>
+      <button type="button" class="btn ghost" data-go="#/send">${catalog.home.toSend}</button>
+      <button type="button" class="btn ghost" data-go="#/profile">${catalog.home.toProfile}</button>
     </div>
   `;
   bindGoes();
 }
 
 function simpleCardSteps(cardId) {
-  const map = {
-    B: [
-      { id: "b1", kind: "checks", title: "이번 주 움직임", body: "처방 아님.", checks: [
-        { id: "b1a", label: "걷기 또는 가벼운 움직임 20분" },
-        { id: "b1b", label: "스트레칭 5분" },
-      ], link: { urlKey: "yt_stretch", disclaimer: "운동", label: "참고 영상 (외부)" } },
-    ],
-    C: [
-      { id: "c1", kind: "checks", title: "습관 하나", body: "진단·식단 처방 아님.", checks: [
-        { id: "c1a", label: "물 한 잔을 식사 전에" },
-        { id: "c1b", label: "야식 대신 차 한 잔 실험 1회" },
-      ] },
-    ],
-    D: [
-      { id: "d1", kind: "note", title: "사람", body: "이름만.", needsDate: false },
-      { id: "d2", kind: "checks", title: "닿기", body: "전화·메시지·만남 중 하나.", checks: [
-        { id: "d2a", label: "연락하거나 만남" },
-      ] },
-    ],
-    E: [
-      { id: "e1", kind: "note", title: "하고 싶은 것", body: "이번 계절 한 줄.", needsDate: false },
-      { id: "e2", kind: "linkonly", title: "참고", body: "체험·여가 정보는 외부.", link: { urlKey: "korea_travel", disclaimer: "예약", label: "여가·여행 정보 (외부)" } },
-    ],
-  };
-  return map[cardId] || [];
+  const d = catalog.detail;
+  if (cardId === "B") {
+    return [
+      {
+        id: "b1",
+        kind: "checks",
+        title: d.B.title,
+        body: d.B.body,
+        checks: [
+          { id: "b1a", label: d.B.checks[0] },
+          { id: "b1b", label: d.B.checks[1] },
+        ],
+        link: { urlKey: "yt_stretch", disclaimer: "운동", label: d.B.link },
+      },
+    ];
+  }
+  if (cardId === "C") {
+    return [
+      {
+        id: "c1",
+        kind: "checks",
+        title: d.C.title,
+        body: d.C.body,
+        checks: [
+          { id: "c1a", label: d.C.checks[0] },
+          { id: "c1b", label: d.C.checks[1] },
+        ],
+      },
+    ];
+  }
+  if (cardId === "D") {
+    return [
+      { id: "d1", kind: "note", title: d.D.title1, body: d.D.body1 },
+      {
+        id: "d2",
+        kind: "checks",
+        title: d.D.title2,
+        body: d.D.body2,
+        checks: [{ id: "d2a", label: d.D.check }],
+      },
+    ];
+  }
+  if (cardId === "E") {
+    return [
+      { id: "e1", kind: "note", title: d.E.title1, body: d.E.body1 },
+      {
+        id: "e2",
+        kind: "linkonly",
+        title: d.E.title2,
+        body: d.E.body2,
+        link: { urlKey: "korea_travel", disclaimer: "예약", label: d.E.link },
+        button: d.E.button,
+      },
+    ];
+  }
+  return [];
+}
+
+function isSimpleDone(step) {
+  if (step.kind === "checks") {
+    const ch = checksMap();
+    return (step.checks || []).every((c) => ch[c.id]);
+  }
+  if (step.kind === "note") return !!(notesMap()[step.id] || "").trim() && !!doneMap()[step.id];
+  return !!doneMap()[step.id];
 }
 
 function renderCard(cardId) {
-  const p = profile();
-  if (!p) return go("#/profile");
+  if (!profile()) return go("#/profile");
   const meta = catalog.cards[cardId];
   if (!meta) return go("#/");
-  const line = oneLiner(cardId, p.band, p.gender);
+  const p = profile();
   const steps = simpleCardSteps(cardId);
   $("#eyebrow").textContent = meta.title;
   main().innerHTML = `
-    <button type="button" class="btn ghost" data-go="#/">← 홈</button>
+    <button type="button" class="btn ghost" data-go="#/">${catalog.detail.back}</button>
     <p class="headline" style="margin-top:12px">${meta.title}</p>
-    <p class="lead">${line}</p>
+    <p class="lead">${oneLiner(cardId, p.band, p.gender)}</p>
     <div class="steps" id="steps"></div>
   `;
   const root = $("#steps");
@@ -308,27 +350,17 @@ function renderCard(cardId) {
     el.innerHTML = simpleStepHtml(step, i);
     root.appendChild(el);
   });
-  wireSimpleSteps(steps);
+  wireSimple(steps);
   bindGoes();
-}
-
-function isSimpleDone(step) {
-  if (step.kind === "checks") {
-    const ch = checksMap();
-    return (step.checks || []).every((c) => ch[c.id]);
-  }
-  if (step.kind === "note") return !!(notesMap()[step.id] || "").trim() && !!doneMap()[step.id];
-  if (step.kind === "linkonly") return !!doneMap()[step.id];
-  return !!doneMap()[step.id];
 }
 
 function simpleStepHtml(step, i) {
   const notes = notesMap();
   const checks = checksMap();
-  let body = `<p class="kicker">칸 ${i + 1}</p><h2>${step.title}</h2><p class="lead">${step.body}</p>`;
+  let body = `<p class="kicker">${i + 1}단계</p><h2>${step.title}</h2><p class="lead">${step.body}</p>`;
   if (step.kind === "note") {
-    body += `<textarea data-note="${step.id}" placeholder="한 줄">${notes[step.id] || ""}</textarea>
-      <button type="button" class="btn primary block" data-complete="${step.id}">저장</button>`;
+    body += `<textarea data-note="${step.id}" placeholder="${catalog.detail.placeholder}">${notes[step.id] || ""}</textarea>
+      <button type="button" class="btn primary block" data-complete="${step.id}">${catalog.detail.save}</button>`;
   }
   if (step.kind === "checks") {
     body += `<div class="check-list">${(step.checks || [])
@@ -344,12 +376,12 @@ function simpleStepHtml(step, i) {
     body += `<button type="button" class="btn ghost block" data-link="${step.link.urlKey}" data-disc="${step.link.disclaimer}">${step.link.label}</button>`;
   }
   if (step.kind === "linkonly") {
-    body += `<button type="button" class="btn primary block" data-complete="${step.id}">살펴봄으로 표시</button>`;
+    body += `<button type="button" class="btn primary block" data-complete="${step.id}">${step.button || catalog.detail.save}</button>`;
   }
   return body;
 }
 
-function wireSimpleSteps(steps) {
+function wireSimple(steps) {
   main().querySelectorAll("[data-link]").forEach((b) =>
     b.addEventListener("click", () => openExt(b.dataset.link, b.dataset.disc))
   );
@@ -358,10 +390,9 @@ function wireSimpleSteps(steps) {
       const id = b.dataset.complete;
       const step = steps.find((s) => s.id === id);
       if (step?.kind === "note") {
-        const ta = main().querySelector(`[data-note="${id}"]`);
-        const text = (ta?.value || "").trim();
+        const text = (main().querySelector(`[data-note="${id}"]`)?.value || "").trim();
         if (!text) {
-          b.textContent = "한 줄을 적어 주세요";
+          b.textContent = catalog.detail.needLine;
           return;
         }
         const n = notesMap();
@@ -371,9 +402,8 @@ function wireSimpleSteps(steps) {
       const done = doneMap();
       done[id] = true;
       write(K.done, done);
-      track("ladder_step_done", { step: id, card: "simple" });
-      const cardId = parseRoute().id;
-      renderCard(cardId);
+      track("ladder_step_done", { step: id });
+      renderCard(parseRoute().id);
     })
   );
   main().querySelectorAll("[data-check]").forEach((el) =>
@@ -382,13 +412,12 @@ function wireSimpleSteps(steps) {
       if (el.checked) ch[el.dataset.check] = true;
       else delete ch[el.dataset.check];
       write(K.checks, ch);
-      const parentId = el.dataset.parent;
-      const step = steps.find((s) => s.id === parentId);
+      const step = steps.find((s) => s.id === el.dataset.parent);
       const done = doneMap();
       if (step && isSimpleDone(step)) {
-        done[parentId] = true;
-        track("ladder_step_done", { step: parentId, card: "simple" });
-      } else delete done[parentId];
+        done[step.id] = true;
+        track("ladder_step_done", { step: step.id });
+      } else if (step) delete done[step.id];
       write(K.done, done);
       renderCard(parseRoute().id);
     })
@@ -398,11 +427,13 @@ function wireSimpleSteps(steps) {
 function renderLadder() {
   if (!profile()) return go("#/profile");
   const pr = ladderProgress();
-  $("#eyebrow").textContent = "여행 · 나들이 사다리";
+  $("#eyebrow").textContent = ladder.product;
   main().innerHTML = `
-    <button type="button" class="btn ghost" data-go="#/">← 홈</button>
+    <button type="button" class="btn ghost" data-go="#/">${ladder.ui.back}</button>
     <p class="headline" style="margin-top:12px">${ladder.parentHeadline}</p>
-    <div class="preview"><h3>진행 ${pr.n}/${pr.total}</h3><div class="bar"><span style="width:${pr.pct}%"></span></div></div>
+    <div class="preview"><h3>${
+      pr.n ? fmt(ladder.ui.progress, { n: String(pr.n) }) : ladder.ui.progressNone
+    }</h3><div class="bar"><span style="width:${Math.round((pr.n / pr.total) * 100)}%"></span></div></div>
     <div class="steps" id="steps"></div>
   `;
   const root = $("#steps");
@@ -421,18 +452,15 @@ function ladderStepHtml(step, i, locked) {
   const notes = notesMap();
   const dates = datesMap();
   const checks = checksMap();
-  let body = `<p class="kicker">칸 ${i + 1}</p><h2>${step.title}</h2><p class="lead">${step.body}</p>`;
-  if (locked) {
-    body += `<p class="lock">앞 칸을 먼저 채워 주세요.</p>`;
-    return body;
-  }
+  let body = `<p class="kicker">${i + 1}단계</p><h2>${step.title}</h2><p class="lead">${step.body}</p>`;
+  if (locked) return body + `<p class="lock">${ladder.ui.locked}</p>`;
   if (step.kind === "note") {
-    body += `<textarea data-note="${step.id}" placeholder="한 줄">${notes[step.id] || ""}</textarea>`;
+    body += `<textarea data-note="${step.id}" placeholder="${ladder.ui.placeholder}">${notes[step.id] || ""}</textarea>`;
     if (step.needsDate) {
-      body += `<label class="date-lab">${step.dateLabel || "기한"}
+      body += `<label class="date-lab">${step.dateLabel}
         <input type="month" data-date="${step.id}" value="${dates[step.id] || ""}" /></label>`;
     }
-    body += `<button type="button" class="btn primary block" data-complete="${step.id}">이 칸 저장</button>`;
+    body += `<button type="button" class="btn primary block" data-complete="${step.id}">${step.button}</button>`;
   }
   if (step.kind === "checks") {
     body += `<div class="check-list">${(step.checks || [])
@@ -448,7 +476,7 @@ function ladderStepHtml(step, i, locked) {
     body += `<button type="button" class="btn ghost block" data-link="${step.link.urlKey}" data-disc="${step.link.disclaimer}">${step.link.label}</button>`;
   }
   if (step.kind === "booking") {
-    body += `<button type="button" class="btn primary block" data-complete="${step.id}">검색해 봄으로 표시</button>`;
+    body += `<button type="button" class="btn primary block" data-complete="${step.id}">${step.button}</button>`;
   }
   return body;
 }
@@ -466,22 +494,22 @@ function wireLadder() {
       if (step?.kind === "note") {
         const text = (noteEl?.value || "").trim();
         if (!text) {
-          b.textContent = "한 줄을 적어 주세요";
+          b.textContent = ladder.ui.needLine;
           return;
         }
         if (step.needsDate && !(dateEl && dateEl.value)) {
-          b.textContent = "기한(월)을 선택해 주세요";
+          b.textContent = ladder.ui.needMonth;
           return;
         }
         const n = notesMap();
         n[id] = text;
         write(K.notes, n);
       }
-      if (dateEl && dateEl.value) {
+      if (dateEl?.value) {
         const d = datesMap();
         d[id] = dateEl.value;
         write(K.dates, d);
-        track("date_set", { step: id, month: dateEl.value });
+        track("date_set", { step: id });
       }
       const done = doneMap();
       done[id] = true;
@@ -496,78 +524,59 @@ function wireLadder() {
       if (el.checked) ch[el.dataset.check] = true;
       else delete ch[el.dataset.check];
       write(K.checks, ch);
-      const parentId = el.dataset.parent;
-      const step = ladder.steps.find((s) => s.id === parentId);
+      const step = ladder.steps.find((s) => s.id === el.dataset.parent);
       const done = doneMap();
       if (step && isStepDone(step)) {
-        done[parentId] = true;
-        track("ladder_step_done", { step: parentId });
-      } else delete done[parentId];
+        done[step.id] = true;
+        track("ladder_step_done", { step: step.id });
+      } else if (step) delete done[step.id];
       write(K.done, done);
       renderLadder();
-    })
-  );
-  main().querySelectorAll("[data-date]").forEach((el) =>
-    el.addEventListener("change", () => {
-      const d = datesMap();
-      d[el.dataset.date] = el.value;
-      write(K.dates, d);
-      if (el.value) track("date_set", { step: el.dataset.date, month: el.value });
     })
   );
 }
 
 function renderSend() {
-  $("#eyebrow").textContent = "자녀용 · 전달면";
+  const sc = ladder.sendCard;
   const url = `${baseUrl()}#/?from=child`;
-  const msg = ladder.sendCard.message.replace("{{URL}}", url);
+  const msg = sc.message.replace("{{URL}}", url);
+  $("#eyebrow").textContent = sc.title;
   main().innerHTML = `
-    <p class="legal-line">${ladder.sendCard.watchout}</p>
-    <p class="headline">${ladder.sendCard.title}</p>
-    <p class="lead">부모가 열면 <b>부모 본인</b>이 나이·성별을 넣습니다. 자녀가 대신 넣지 마세요.</p>
-    <div class="share-sheet"><pre class="kakao" id="msgBox">${msg}</pre></div>
-    <button type="button" class="btn primary block" id="copyMsg">카톡 문장 복사</button>
-    <button type="button" class="btn ghost block" id="copyUrl">링크만 복사</button>
-    <button type="button" class="btn ghost block" data-go="#/?from=child">내 폰에서 부모 화면 미리보기</button>
+    <p class="legal-line">${sc.watchout}</p>
+    <p class="headline">${sc.title}</p>
+    <p class="lead">${sc.lead}</p>
+    <div class="share-sheet"><pre class="kakao">${msg}</pre></div>
+    <button type="button" class="btn primary block" id="copyMsg">${sc.copyMessage}</button>
+    <button type="button" class="btn ghost block" id="copyUrl">${sc.copyLink}</button>
+    <button type="button" class="btn ghost block" data-go="#/?from=child">${sc.preview}</button>
   `;
   $("#copyMsg").onclick = async () => {
     await navigator.clipboard.writeText(msg);
     track("send_copy", { kind: "message" });
-    $("#copyMsg").textContent = "복사됨";
+    $("#copyMsg").textContent = sc.copiedMessage;
   };
   $("#copyUrl").onclick = async () => {
     await navigator.clipboard.writeText(url);
     track("send_copy", { kind: "url" });
-    $("#copyUrl").textContent = "링크 복사됨";
+    $("#copyUrl").textContent = sc.copiedLink;
   };
   bindGoes();
 }
 
 function renderDisclaimer() {
-  const ev = read(K.events, []).slice(-12).reverse();
+  $("#eyebrow").textContent = catalog.notice.title;
   main().innerHTML = `
-    <p class="headline">고지</p>
-    <p class="banner">${catalog.profileNotice}</p>
-    <ul class="bullets">
-      <li>의료·영양·운동 처방 / 투자 / 법률 확정 아님</li>
-      <li>사망일·잔여 수명·살날·기대여명 계산 없음</li>
-      <li>성별은 역할·돌봄·수명 단정에 쓰지 않음</li>
-      <li>예약·결제는 외부 · 감시 회신 경로 없음</li>
-    </ul>
-    <div class="events">${ev.length ? ev.map((e) => e.id).join(" · ") : "사건 없음"}</div>
-    <button type="button" class="btn ghost block" data-go="#/">← 홈</button>
+    <p class="headline">${catalog.notice.title}</p>
+    <ul class="bullets">${catalog.notice.items.map((x) => `<li>${x}</li>`).join("")}</ul>
+    <p class="legal-line">${catalog.notice.footer}</p>
+    <button type="button" class="btn ghost block" data-go="#/">${catalog.detail.back}</button>
   `;
   bindGoes();
 }
 
-function bindGoes() {
-  main().querySelectorAll("[data-go]").forEach((b) =>
-    b.addEventListener("click", () => go(b.dataset.go))
-  );
-}
-
 function route() {
   if (!ladder || !catalog || !allowlist) return;
+  syncChrome();
   const r = parseRoute();
   if (r.name === "send") return renderSend();
   if (r.name === "disclaimer") return renderDisclaimer();
@@ -579,13 +588,14 @@ function route() {
 
 async function boot() {
   bindDlg();
-  $("#btnSend").onclick = () => go("#/send");
-  $("#btnDisclaimer").onclick = () => go("#/disclaimer");
+  $("#dlgCancel").textContent = "닫기";
   [ladder, allowlist, catalog] = await Promise.all([
     load("data/ladder.json"),
     load("data/allowlist.json"),
     load("data/catalog.json"),
   ]);
+  $("#btnSend").onclick = () => go("#/send");
+  $("#btnDisclaimer").onclick = () => go("#/disclaimer");
   if (!localStorage.getItem(K.seen)) {
     localStorage.setItem(K.seen, "1");
     track("open");
@@ -595,5 +605,5 @@ async function boot() {
 }
 
 boot().catch((e) => {
-  main().innerHTML = `<p>데이터 로드 실패.<br/><small>${e}</small></p>`;
+  main().innerHTML = `<p>화면을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.<br/><small>${e}</small></p>`;
 });
