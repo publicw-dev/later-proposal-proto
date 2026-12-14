@@ -5,6 +5,7 @@ const K = {
   checks: "lp2_checks",
   events: "lp2_events",
   seen: "lp2_seen",
+  consent: "lp2_consent",
 };
 
 let ladder = null;
@@ -52,6 +53,12 @@ function isStepDone(step) {
   if (step.kind === "checks") {
     const ch = checksMap();
     return (step.checks || []).every((c) => ch[c.id]);
+  }
+  if (step.kind === "note") {
+    const text = (notesMap()[step.id] || "").trim();
+    if (!text) return false;
+    if (step.needsDate && !datesMap()[step.id]) return false;
+    return !!done[step.id];
   }
   return !!done[step.id];
 }
@@ -108,11 +115,33 @@ function baseUrl() {
   return `${location.origin}${location.pathname}`;
 }
 
-function renderHome() {
+function renderConsent() {
+  $("#eyebrow").textContent = "열기 전 확인";
+  main().innerHTML = `
+    <p class="headline">이 칸을 열까요?</p>
+    <p class="banner">${ladder.consentBlock}</p>
+    <button type="button" class="btn primary block" id="consentYes">내가 진행합니다</button>
+    <button type="button" class="btn ghost block" id="consentNo">지금은 열지 않음</button>
+  `;
+  $("#consentYes").onclick = () => {
+    localStorage.setItem(K.consent, "1");
+    track("consent_yes");
+    renderHome(true);
+  };
+  $("#consentNo").onclick = () => {
+    track("consent_no");
+    main().innerHTML = `<p class="headline">닫았습니다.</p><p class="lead">링크는 남겨 두셔도 되고, 지우셔도 됩니다. 보낸 사람에게 알림이 가지 않습니다.</p>`;
+  };
+}
+
+function renderHome(skipConsentCheck = false) {
   const pr = progress();
   const fromChild = parseRoute().params.get("from") === "child";
+  if (fromChild && !skipConsentCheck && localStorage.getItem(K.consent) !== "1") {
+    return renderConsent();
+  }
   $("#eyebrow").textContent = fromChild
-    ? "자녀가 보낸 준비 칸 · 가입 없이 진행"
+    ? "가족이 보낸 준비 칸 · 이 기기에만 저장"
     : "프로토 · 여행 준비 4칸만";
 
   main().innerHTML = `
@@ -126,6 +155,7 @@ function renderHome() {
     <div class="steps" id="steps"></div>
     <div class="nav-row">
       <button type="button" class="btn ghost" data-go="#/send">자녀용 보내기 화면</button>
+      ${fromChild ? "" : `<button type="button" class="btn ghost" data-go="#/?from=child">자녀 링크 미리보기</button>`}
     </div>
   `;
 
@@ -196,11 +226,21 @@ function wireSteps() {
   main().querySelectorAll("[data-complete]").forEach((b) =>
     b.addEventListener("click", () => {
       const id = b.dataset.complete;
+      const step = ladder.steps.find((s) => s.id === id);
       const noteEl = main().querySelector(`[data-note="${id}"]`);
       const dateEl = main().querySelector(`[data-date="${id}"]`);
-      if (noteEl) {
+      if (step?.kind === "note") {
+        const text = (noteEl?.value || "").trim();
+        if (!text) {
+          b.textContent = "한 줄을 적어 주세요";
+          return;
+        }
+        if (step.needsDate && !(dateEl && dateEl.value)) {
+          b.textContent = "기한(월)을 선택해 주세요";
+          return;
+        }
         const n = notesMap();
-        n[id] = noteEl.value.trim();
+        n[id] = text;
         write(K.notes, n);
       }
       if (dateEl && dateEl.value) {
@@ -259,7 +299,8 @@ function renderSend() {
     </div>
     <button type="button" class="btn primary block" id="copyMsg">카톡 문장 복사</button>
     <button type="button" class="btn ghost block" id="copyUrl">링크만 복사</button>
-    <button type="button" class="btn ghost block" data-go="#/">부모 화면으로</button>
+    <button type="button" class="btn ghost block" data-go="#/?from=child">내 폰에서 부모 화면 미리보기</button>
+    <p class="legal-line">미리보기는 테스트용입니다. 부모 칸을 대신 채우거나 예약하지 마세요.</p>
   `;
   $("#copyMsg").onclick = async () => {
     await navigator.clipboard.writeText(msg);
