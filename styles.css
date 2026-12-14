@@ -242,6 +242,61 @@ html, body {
 }
 
 .top-actions { display: flex; gap: 6px; }
+.linkish {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cards { display: grid; gap: 12px; margin: 14px 0; }
+.card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+  border-radius: var(--radius);
+  padding: 16px;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.card h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  font-family: var(--font-display);
+}
+.card p { margin: 0; color: var(--muted); font-size: 0.92rem; line-height: 1.45; }
+.card .cta-row {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--ink);
+}
+.stage-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.stage-toggle button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--muted);
+  border-radius: 12px;
+  padding: 10px 8px;
+  font: inherit;
+  cursor: pointer;
+}
+.stage-toggle button.is-on {
+  color: var(--ink);
+  border-color: var(--accent);
+}
 .banner {
   margin: 0 0 14px;
   padding: 12px 14px;
