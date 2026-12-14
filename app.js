@@ -16,8 +16,9 @@ let pendingHref = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
+const ASSET_V = "r8c";
 const load = (p) =>
-  fetch(p).then((r) => {
+  fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
     return r.json();
   });
@@ -308,8 +309,8 @@ function renderHome() {
               ? fmt(catalog.home.travelExtra, { n: String(pr.n) })
               : catalog.home.travelExtraNone
             : cardStarted(c.id)
-              ? catalog.home.cardStarted
-              : catalog.home.cardFresh;
+              ? catalog.home.cardStarted || "이어가기"
+              : catalog.home.cardFresh || "아직 안 함";
           return `<button type="button" class="card" data-go="${c.opensLadder ? "#/ladder" : `#/card/${c.id}`}">
             <h2>${c.title}</h2>
             <p>${c.oneLiner}</p>
