@@ -17,7 +17,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r21";
+const ASSET_V = "r22";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -589,6 +589,7 @@ function renderGem(id) {
   const reflects = isLookOnly() ? {} : read(K.reflect, {});
   const savedReflect = reflects[stepKey(id)] || "";
   const hasExternal = g.urlKey && allowlist.urls[g.urlKey];
+  const cap = g.capture || null;
   const doneBlock = isDone
     ? `<p class="toast-ok">${catalog.gem.killEmpty}</p>
        <button type="button" class="btn ghost block" id="undoGem">${catalog.gem.undo}</button>`
@@ -612,6 +613,19 @@ function renderGem(id) {
       <p>${g.whyBest}</p>
       ${hits.length ? `<p class="match">${hits.join(" · ")}</p>` : ""}
     </section>
+
+    ${
+      cap
+        ? `<section class="panel">
+            <p class="panel-label">${catalog.gem.capture}</p>
+            <p class="legal-line">${catalog.gem.captureHint}</p>
+            <label class="date-lab">${cap.label}
+              <input type="text" id="captureIn" maxlength="40" placeholder="${cap.placeholder || ""}" autocomplete="off" />
+            </label>
+            <p class="legal-line" id="captureErr" hidden>${catalog.gem.captureNeed}</p>
+          </section>`
+        : ""
+    }
 
     ${doneBlock}
 
@@ -691,6 +705,19 @@ function renderGem(id) {
   const doneBtn = $("#doneGem");
   if (doneBtn) {
     doneBtn.onclick = () => {
+      const captureIn = $("#captureIn");
+      const captured = captureIn ? (captureIn.value || "").trim() : "";
+      if (cap) {
+        if (cap.required && !captured) {
+          const err = $("#captureErr");
+          if (err) err.hidden = false;
+          if (captureIn) captureIn.focus();
+          return;
+        }
+        if (cap.alsoAdd) addTaste(cap.kind || "musician", cap.alsoAdd);
+        if (captured) addTaste(cap.kind || "musician", captured);
+        track("taste_capture", { id: g.id, named: !!captured });
+      }
       if (reflectIn) {
         const map = read(K.reflect, {});
         map[stepKey(id)] = reflectIn.value.trim().slice(0, 120);
