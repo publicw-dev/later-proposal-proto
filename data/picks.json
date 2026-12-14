@@ -1,0 +1,51 @@
+{
+  "as_of": "2026-12-15",
+  "min": 3,
+  "max": 8,
+  "groups": [
+    {
+      "id": "film",
+      "label": "영화·감독",
+      "items": [
+        { "kind": "director", "name": "봉준호" },
+        { "kind": "director", "name": "이창동" },
+        { "kind": "director", "name": "박찬욱" },
+        { "kind": "director", "name": "고레에다 히로카즈" },
+        { "kind": "director", "name": "웨스 앤더슨" },
+        { "kind": "director", "name": "크리스토퍼 놀란" }
+      ]
+    },
+    {
+      "id": "music",
+      "label": "음악",
+      "items": [
+        { "kind": "musician", "name": "아이유" },
+        { "kind": "musician", "name": "콜트레인" },
+        { "kind": "musician", "name": "바흐" },
+        { "kind": "musician", "name": "베토벤" },
+        { "kind": "musician", "name": "마일스 데이비스" },
+        { "kind": "musician", "name": "비틀즈" },
+        { "kind": "musician", "name": "라디오헤드" }
+      ]
+    },
+    {
+      "id": "book",
+      "label": "글·작가",
+      "items": [
+        { "kind": "writer", "name": "한강" },
+        { "kind": "writer", "name": "김애란" },
+        { "kind": "writer", "name": "무라카미 하루키" },
+        { "kind": "writer", "name": "헤밍웨이" }
+      ]
+    },
+    {
+      "id": "art",
+      "label": "미술",
+      "items": [
+        { "kind": "painter", "name": "모네" },
+        { "kind": "painter", "name": "고흐" },
+        { "kind": "painter", "name": "이중섭" }
+      ]
+    }
+  ]
+}

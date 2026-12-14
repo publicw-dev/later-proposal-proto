@@ -8,17 +8,19 @@ const K = {
   reflect: "lp5_reflect",
   step: "lp5_step",
   lastSave: "lp5_last_save",
+  onboarded: "lp5_onboarded",
 };
 
 let allowlist = null;
 let catalog = null;
 let gems = null;
+let picksData = null;
 let pendingHref = null;
 let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r23";
+const ASSET_V = "r24";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -77,8 +79,19 @@ function bandForAge(age) {
 }
 
 function tasteList() {
-  if (isLookOnly()) return [];
+  if (isLookOnly()) {
+    return [
+      { id: "look_1", kind: "director", name: "봉준호" },
+      { id: "look_2", kind: "writer", name: "한강" },
+      { id: "look_3", kind: "musician", name: "아이유" },
+    ];
+  }
   return read(K.taste, []);
+}
+
+function needsOnboard() {
+  if (isLookOnly()) return false;
+  return localStorage.getItem(K.onboarded) !== "1";
 }
 
 function doneMap() {
@@ -221,6 +234,8 @@ function parseRoute() {
   if (parts[0] === "disclaimer") return { name: "disclaimer", params };
   if (parts[0] === "profile") return { name: "profile", params };
   if (parts[0] === "taste") return { name: "taste", params };
+  if (parts[0] === "onboard") return { name: "onboard", params };
+  if (parts[0] === "reveal") return { name: "reveal", params };
   if (parts[0] === "gem" && parts[1]) return { name: "gem", id: parts[1], params };
   return { name: "home", params };
 }
@@ -302,47 +317,126 @@ function modeBadge(g) {
   return `<span class="badge ${g.mode === "out" ? "badge-out" : "badge-here"}">${label}</span>`;
 }
 
-function renderWelcome() {
-  const w = catalog.welcome;
-  const chips = [
-    { kind: "director", name: "봉준호" },
-    { kind: "writer", name: "한강" },
-    { kind: "painter", name: "모네" },
-    { kind: "musician", name: "콜트레인" },
-    { kind: "musician", name: "바흐" },
-  ];
-  $("#eyebrow").textContent = catalog.shell.eyebrow;
+function pickKey(kind, name) {
+  return `${kind}|${name}`;
+}
+
+function renderOnboard() {
+  const ob = catalog.onboard;
+  const min = picksData?.min || 3;
+  const max = picksData?.max || 8;
+  const selected = new Map();
+  tasteList().forEach((t) => selected.set(pickKey(t.kind, t.name), { kind: t.kind, name: t.name }));
+
+  const paint = () => {
+    const n = selected.size;
+    const ready = n >= min;
+    $("#eyebrow").textContent = catalog.shell.eyebrow;
+    main().innerHTML = `
+      <h2 class="headline">${ob.headline}</h2>
+      <p class="lead">${ob.lead}</p>
+      <p class="date-line">${ob.count} ${n} / ${min}~${max}</p>
+      ${(picksData?.groups || [])
+        .map(
+          (g) => `
+        <p class="section-label">${g.label}</p>
+        <div class="pick-grid">
+          ${g.items
+            .map((it) => {
+              const k = pickKey(it.kind, it.name);
+              const on = selected.has(k);
+              return `<button type="button" class="pick-chip ${on ? "is-on" : ""}" data-pick="${k}">${it.name}</button>`;
+            })
+            .join("")}
+        </div>`
+        )
+        .join("")}
+      <p class="section-label">${ob.customLabel}</p>
+      <div class="stage-toggle" id="customKind">
+        ${Object.entries(catalog.taste.kinds)
+          .map(([id, label], i) => `<button type="button" data-ck="${id}" class="${i === 0 ? "is-on" : ""}">${label}</button>`)
+          .join("")}
+      </div>
+      <label class="date-lab">${ob.customLabel}
+        <input type="text" id="customName" maxlength="40" placeholder="${ob.customPlaceholder}" autocomplete="off" />
+      </label>
+      <button type="button" class="btn ghost block" id="customAdd">${ob.customAdd}</button>
+      <p class="legal-line" id="onboardErr" ${ready ? "hidden" : ""}>${ob.need}</p>
+      <button type="button" class="btn primary block" id="onboardSave" ${ready ? "" : "disabled"}>${ob.save}</button>
+    `;
+    let customKind = "musician";
+    main().querySelectorAll("[data-ck]").forEach((b) =>
+      b.addEventListener("click", () => {
+        customKind = b.dataset.ck;
+        main().querySelectorAll("[data-ck]").forEach((x) => x.classList.toggle("is-on", x.dataset.ck === customKind));
+      })
+    );
+    main().querySelectorAll("[data-pick]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const k = b.dataset.pick;
+        if (selected.has(k)) selected.delete(k);
+        else if (selected.size < max) {
+          const [kind, name] = k.split("|");
+          selected.set(k, { kind, name });
+        }
+        paint();
+      })
+    );
+    $("#customAdd").onclick = () => {
+      const name = ($("#customName").value || "").trim();
+      if (!name) return;
+      if (selected.size >= max) return;
+      selected.set(pickKey(customKind, name), { kind: customKind, name });
+      paint();
+    };
+    $("#onboardSave").onclick = () => {
+      if (selected.size < min) {
+        $("#onboardErr").hidden = false;
+        return;
+      }
+      ensureDefaultProfile();
+      const list = [...selected.values()].map((t, i) => ({
+        id: `t_${Date.now()}_${i}`,
+        kind: t.kind,
+        name: t.name,
+        t: new Date().toISOString(),
+      }));
+      setTaste(list);
+      localStorage.setItem(K.onboarded, "1");
+      track("onboard_done", { n: list.length });
+      go("#/reveal");
+    };
+  };
+  paint();
+}
+
+function renderReveal() {
+  ensureDefaultProfile();
+  const rv = catalog.reveal;
+  const tastes = tasteList();
+  const hero = todayGems()[0];
+  $("#eyebrow").textContent = rv.headline;
   main().innerHTML = `
-    <h2 class="headline">${w.headline}</h2>
-    <p class="lead">${w.lead}</p>
-    <p class="section-label">${w.chipsHint}</p>
-    <div class="taste-chips suggest">
-      ${chips.map((s) => `<button type="button" class="taste-chip btnish" data-quick="${s.kind}|${s.name}">${s.name}</button>`).join("")}
+    <h2 class="headline">${rv.headline}</h2>
+    <p class="lead">${rv.lead}</p>
+    <div class="taste-chips">
+      ${tastes.map((t) => `<span class="taste-chip">${t.name}</span>`).join("")}
     </div>
-    <label class="date-lab">${w.nameLabel}
-      <input type="text" id="welcomeName" placeholder="${w.namePlaceholder}" maxlength="40" autocomplete="off" />
-    </label>
-    <button type="button" class="btn primary block" id="welcomeSave">${w.save}</button>
-    <button type="button" class="btn ghost block" id="welcomeSkip">${w.skip}</button>
+    ${
+      hero
+        ? `<button type="button" class="card card-hero" data-go="#/gem/${hero.id}">
+            <p class="kicker">${hero.kind}${hero.minutes ? ` · 약 ${hero.minutes}분` : ""}</p>
+            <h3>${hero.title}</h3>
+            <p>${hero.oneLiner}</p>
+            ${hero.needAccess ? `<p class="legal-line">${rv.needAccess}</p>` : ""}
+            <div class="cta-row"><span>${catalog.home.open}</span></div>
+          </button>`
+        : `<p class="banner">맞는 할 일을 찾지 못했습니다. 좋아하는 것을 더 고르세요.</p>`
+    }
+    <button type="button" class="btn primary block" data-go="#/">${rv.cta}</button>
+    <button type="button" class="btn ghost block" data-go="#/onboard">${catalog.home.toTaste}</button>
   `;
-  const finish = (kind, name) => {
-    ensureDefaultProfile();
-    if (name) addTaste(kind || "other", name);
-    track("welcome_done", { named: !!name });
-    goHome();
-  };
-  main().querySelectorAll("[data-quick]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const [k, n] = b.dataset.quick.split("|");
-      finish(k, n);
-    })
-  );
-  $("#welcomeSave").onclick = () => {
-    const name = ($("#welcomeName").value || "").trim();
-    if (!name) return finish(null, null);
-    finish("other", name);
-  };
-  $("#welcomeSkip").onclick = () => finish(null, null);
+  bindGoes();
 }
 
 function renderProfile() {
@@ -426,9 +520,12 @@ function renderConsent() {
 function renderHome() {
   const fromChild = parseRoute().params.get("from") === "child";
   if (fromChild && !isLookOnly() && localStorage.getItem(K.consent) !== "1") return renderConsent();
-  if (!profile()) return renderWelcome();
+  if (needsOnboard()) return renderOnboard();
+  if (!profile()) ensureDefaultProfile();
 
   const tastes = tasteList();
+  if (!tastes.length && !isLookOnly()) return renderOnboard();
+
   const picks = todayGems();
   const done = doneMap();
   const doneToday = picks.filter((g) => done[g.id] === todayKey());
@@ -449,18 +546,20 @@ function renderHome() {
   const heroMeta = hero
     ? [hero.place, hero.minutes ? `약 ${hero.minutes}분` : ""].filter(Boolean).join(" · ")
     : "";
-  const heroNote =
-    hero && hero.feedsTaste === false
-      ? `<p class="legal-line">이 일은 추천을 바꾸지 않습니다.</p>`
-      : "";
+  const heroNote = [
+    hero && hero.feedsTaste === false ? "이 일은 추천을 바꾸지 않습니다." : "",
+    hero && hero.needAccess ? catalog.gem.needAccess : "",
+  ]
+    .filter(Boolean)
+    .map((t) => `<p class="legal-line">${t}</p>`)
+    .join("");
 
-  const tasteAfter = tastes.length
-    ? `<div class="taste-chips after">${tastes
-        .slice(0, 5)
-        .map((t) => `<span class="taste-chip">${t.name}</span>`)
-        .join("")}${tastes.length > 5 ? `<span class="taste-chip">+${tastes.length - 5}</span>` : ""}</div>
-       <p class="hint">${catalog.home.withTaste}</p>`
-    : `<p class="hint after">${catalog.home.emptyTaste} <button type="button" class="linkish" data-go="#/taste">이름 적기</button></p>`;
+  const tasteAfter = `<p class="section-label after">${catalog.home.picked}</p>
+    <div class="taste-chips after">${tastes
+      .slice(0, 8)
+      .map((t) => `<span class="taste-chip">${t.name}</span>`)
+      .join("")}</div>
+    <p class="hint">${catalog.home.withTaste}</p>`;
 
   main().innerHTML = `
     ${isLookOnly() ? `<p class="banner">미리보기입니다. 적어 보셔도 저장되지 않습니다.</p>` : ""}
@@ -499,7 +598,7 @@ function renderHome() {
     </div>
     ${tasteAfter}
     <div class="nav-row">
-      <button type="button" class="btn ghost" data-go="#/taste">${catalog.home.toTaste}</button>
+      <button type="button" class="btn ghost" data-go="#/onboard">${catalog.home.toTaste}</button>
       <button type="button" class="btn ghost" data-go="#/profile">${catalog.home.toProfile}</button>
     </div>
   `;
@@ -630,6 +729,7 @@ function renderGem(id) {
       <p class="panel-label">${hits.length ? catalog.gem.matched : catalog.gem.general}</p>
       <p>${g.whyBest}</p>
       ${hits.length ? `<p class="match">${hits.join(" · ")}</p>` : ""}
+      ${g.needAccess ? `<p class="legal-line">${catalog.gem.needAccess}</p>` : ""}
     </section>
 
     ${
@@ -804,7 +904,7 @@ function renderSend() {
     title: "보내기",
     lead: "아래 문장을 복사해 직접 보내세요. 대신 보내 드리거나, 열어 보셨는지 확인하지 않습니다.",
     message:
-      "당일권입니다. 좋아하는 사람 이름만 적으면, 오늘 할 일을 하나만 골라 줍니다.\n\n{{URL}}",
+      "당일권입니다. 좋아하는 것을 몇 개 고르면, 맞춰서 오늘 할 일을 하나만 보여 줍니다.\n\n{{URL}}",
     watchout: "만 19세 미만에게는 보내지 마세요. 열어 보셨는지 묻지 마세요.",
     copyMessage: "문장 복사",
     copyLink: "링크만 복사",
@@ -880,27 +980,30 @@ function renderDisclaimer() {
 }
 
 function route() {
-  if (!catalog || !allowlist || !gems) return;
+  if (!catalog || !allowlist || !gems || !picksData) return;
   syncChrome();
   const r = parseRoute();
   if (r.name === "send") return renderSend();
   if (r.name === "disclaimer") return renderDisclaimer();
   if (r.name === "profile") return renderProfile();
   if (r.name === "taste") return renderTaste();
+  if (r.name === "onboard") return renderOnboard();
+  if (r.name === "reveal") return renderReveal();
   if (r.name === "gem") return renderGem(r.id);
   return renderHome();
 }
 
 async function boot() {
   bindDlg();
-  [allowlist, catalog, gems] = await Promise.all([
+  [allowlist, catalog, gems, picksData] = await Promise.all([
     load("data/allowlist.json"),
     load("data/catalog.json"),
     load("data/gems.json"),
+    load("data/picks.json"),
   ]);
   $("#btnSend").onclick = () => go("#/send");
   $("#btnDisclaimer").onclick = () => go("#/disclaimer");
-  $("#btnTaste").onclick = () => go("#/taste");
+  $("#btnTaste").onclick = () => go(needsOnboard() ? "#/onboard" : "#/taste");
   if (!localStorage.getItem(K.seen)) {
     localStorage.setItem(K.seen, "1");
     track("open");
