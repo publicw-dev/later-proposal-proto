@@ -1,0 +1,138 @@
+{
+  "as_of": "2026-12-14",
+  "note": "사람이 고른 엄선안. 모델이 매일 새로 만들지 않고, 취향 메모에 맞춰 골라 보여 줍니다.",
+  "items": [
+    {
+      "id": "imp-one-room",
+      "title": "인상파 그림, 한 점만",
+      "kind": "전시",
+      "oneLiner": "미술관에서 빛과 일상이 있는 그림 한 점만 보고 나옵니다.",
+      "whyBest": "많이 안 봐도 됩니다. 벤치에 앉아 한 점만 봐도 한 시간이 됩니다.",
+      "tags": ["인상파", "모네", "그림", "화가", "미술"],
+      "ages": ["a40", "a50", "a60", "a70"],
+      "urlKey": "korea_travel",
+      "effort": "mid"
+    },
+    {
+      "id": "jazz-one-album",
+      "title": "재즈 한 장, 끝까지",
+      "kind": "듣기",
+      "oneLiner": "공개 음원이나 집에 있는 음반으로 재즈 한 장만 듣습니다.",
+      "whyBest": "나가지 않아도 되고, 익숙한 곡이면 설명이 필요 없습니다.",
+      "tags": ["재즈", "음악", "뮤지션", "콜트레인", "마일스"],
+      "ages": ["a40", "a50", "a60", "a70"],
+      "urlKey": "yt_jazz",
+      "effort": "low"
+    },
+    {
+      "id": "korea-film-home",
+      "title": "한국영화 한 편, 집에서",
+      "kind": "상영",
+      "oneLiner": "기억에 남은 한국영화 한 편을 집에서 다시 봅니다.",
+      "whyBest": "새로 고르기보다, 이미 마음에 남는 한 편이 더 깊습니다.",
+      "tags": ["봉준호", "한국영화", "감독", "영화"],
+      "ages": ["a40", "a50", "a60", "a70"],
+      "urlKey": null,
+      "effort": "low"
+    },
+    {
+      "id": "classic-one-movement",
+      "title": "클래식 한 악장",
+      "kind": "듣기",
+      "oneLiner": "교향곡이나 실내악 중 한 악장만 듣습니다.",
+      "whyBest": "전곡을 버티지 않아도 되고, 앉은 자리에서 끝납니다.",
+      "tags": ["클래식", "음악", "베토벤", "바흐", "뮤지션"],
+      "ages": ["a50", "a60", "a70", "a80"],
+      "urlKey": "yt_classic",
+      "effort": "low"
+    },
+    {
+      "id": "garden-half-day",
+      "title": "정원·수목원 반나절",
+      "kind": "나들이",
+      "oneLiner": "가까운 수목원이나 궁궐 후원을 걷다 앉습니다.",
+      "whyBest": "그늘과 벤치가 있어, 오래 서지 않아도 계절이 보입니다.",
+      "tags": ["정원", "산책", "자연", "풍경"],
+      "ages": ["a40", "a50", "a60", "a70", "a80"],
+      "urlKey": "korea_travel",
+      "effort": "mid"
+    },
+    {
+      "id": "photo-neighborhood",
+      "title": "동네 한 바퀴, 사진 몇 장",
+      "kind": "나들이",
+      "oneLiner": "골목의 꽃, 간판, 하늘만 몇 장 찍고 돌아옵니다.",
+      "whyBest": "멀리 가지 않아도 되고, 잘 찍는 날보다 걷는 날이 됩니다.",
+      "tags": ["사진", "화가", "풍경"],
+      "ages": ["a40", "a50", "a60", "a70"],
+      "urlKey": null,
+      "effort": "mid"
+    },
+    {
+      "id": "minyo-one-song",
+      "title": "민요 한 곡",
+      "kind": "듣기",
+      "oneLiner": "들어 본 민요 한 곡만 처음부터 끝까지 듣습니다.",
+      "whyBest": "가사를 몰라도 흥이 익숙하고, 집안에서 짧게 끝납니다.",
+      "tags": ["민요", "음악", "국악"],
+      "ages": ["a50", "a60", "a70", "a80"],
+      "urlKey": "yt_minyo",
+      "effort": "low"
+    },
+    {
+      "id": "contemporary-one-floor",
+      "title": "현대미술, 한 층만",
+      "kind": "전시",
+      "oneLiner": "미술관 상설전에서 한 층만 보고 나옵니다.",
+      "whyBest": "이해를 끝내기보다, 눈에 남는 작품 하나면 충분합니다.",
+      "tags": ["현대미술", "미술", "화가", "전시"],
+      "ages": ["a40", "a50", "a60", "a70"],
+      "urlKey": "korea_travel",
+      "effort": "mid"
+    },
+    {
+      "id": "short-story",
+      "title": "짧은 글 한 편",
+      "kind": "읽기",
+      "oneLiner": "단편이나 짧은 에세이 한 편만 읽습니다.",
+      "whyBest": "한 좌석이면 끝나고, 덮어도 됩니다.",
+      "tags": ["문학", "작가", "소설", "시"],
+      "ages": ["a40", "a50", "a60", "a70", "a80"],
+      "urlKey": null,
+      "effort": "low"
+    },
+    {
+      "id": "director-one-scene",
+      "title": "좋아하는 감독의 한 장면",
+      "kind": "상영",
+      "oneLiner": "좋아하는 감독 영화에서, 기억나는 장면만 다시 봅니다.",
+      "whyBest": "전편을 다시 볼 필요 없이, 그 장면의 호흡만 되살립니다.",
+      "tags": ["감독", "영화", "봉준호", "이창동", "홍상수"],
+      "ages": ["a40", "a50", "a60", "a70"],
+      "urlKey": null,
+      "effort": "low"
+    },
+    {
+      "id": "painter-walk",
+      "title": "화가처럼 빛 보기",
+      "kind": "나들이",
+      "oneLiner": "창가·공원·강가에서 빛이 바뀌는 자리만 찾아 앉습니다.",
+      "whyBest": "그리는 일이 아니어도, 보는 일이 취향이 됩니다.",
+      "tags": ["화가", "인상파", "그림", "빛"],
+      "ages": ["a40", "a50", "a60", "a70", "a80"],
+      "urlKey": null,
+      "effort": "low"
+    },
+    {
+      "id": "matinee-mind",
+      "title": "낮 공연·낮 영화 한 회",
+      "kind": "상영",
+      "oneLiner": "낮에 하는 공연이나 영화 한 회만 골라 봅니다.",
+      "whyBest": "저녁 약속보다 가볍고, 하루가 영화처럼 나뉩니다.",
+      "tags": ["영화", "공연", "클래식", "감독"],
+      "ages": ["a40", "a50", "a60", "a70"],
+      "urlKey": "korea_travel",
+      "effort": "mid"
+    }
+  ]
+}

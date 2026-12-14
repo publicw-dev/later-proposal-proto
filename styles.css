@@ -59,11 +59,22 @@ html, body {
   margin: 6px 0 0;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(1.45rem, 6.2vw, 1.85rem);
-  line-height: 1.25;
-  letter-spacing: -0.02em;
+  font-size: clamp(2rem, 8vw, 2.4rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
   color: var(--ink);
-  max-width: 12.5em;
+}
+
+.card-hero {
+  border-color: #9eb8a3;
+  background: linear-gradient(180deg, #fffef9 0%, #f3faf4 100%);
+}
+.card .kicker {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
 }
 
 .top-actions { display: flex; gap: 8px; flex-shrink: 0; }

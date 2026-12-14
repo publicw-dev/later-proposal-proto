@@ -10,7 +10,7 @@
     "korea_travel": {
       "host": "korean.visitkorea.or.kr",
       "href": "https://korean.visitkorea.or.kr/",
-      "label": "여행지 정보 보기"
+      "label": "나들이·전시 정보 보기"
     },
     "wiki_scuba": {
       "host": "ko.wikipedia.org",
@@ -21,12 +21,28 @@
       "host": "www.youtube.com",
       "href": "https://www.youtube.com/results?search_query=%EB%AA%B8+%ED%92%80%EA%B8%B0",
       "label": "몸 풀기 찾아보기"
+    },
+    "yt_jazz": {
+      "host": "www.youtube.com",
+      "href": "https://www.youtube.com/results?search_query=jazz+full+album",
+      "label": "재즈 찾아보기"
+    },
+    "yt_classic": {
+      "host": "www.youtube.com",
+      "href": "https://www.youtube.com/results?search_query=classical+one+movement",
+      "label": "클래식 찾아보기"
+    },
+    "yt_minyo": {
+      "host": "www.youtube.com",
+      "href": "https://www.youtube.com/results?search_query=%EB%AF%BC%EC%9A%94",
+      "label": "민요 찾아보기"
     }
   },
   "disclaimers": {
-    "운동": "이 안내는 치료가 아니에요. 아프거나 어지러우면 바로 멈추시고, 평소 상담하시는 곳에 물어보세요. 다음 화면은 다른 사이트입니다.",
-    "예약": "누르면 다른 사이트 화면으로 넘어갑니다. 예약하고 돈을 내는 일, 취소와 환불은 거기서 하세요. 가격과 빈자리, 조건도 그 화면에서 확인하시면 됩니다.",
-    "건강": "식사 안내는 진료나 식단을 대신하지 않아요. 지병이나 약, 알레르기는 여기서 판단하지 않습니다."
+    "운동": "이 안내는 치료가 아닙니다. 불편하면 바로 멈추세요. 다음 화면은 다른 사이트입니다.",
+    "예약": "다른 사이트에서 예약·결제가 이뤄집니다. 가격과 빈자리는 그쪽에서 확인하세요.",
+    "건강": "건강·식단 상담을 대신하지 않습니다.",
+    "문화": "추천은 취향 메모를 참고한 엄선안입니다. 예약·관람은 해당 사이트에서 하세요."
   },
   "dialog": {
     "title": "다른 사이트로 넘어갑니다",

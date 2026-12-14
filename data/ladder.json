@@ -1,83 +1,19 @@
 {
   "as_of": "2026-12-14",
-  "product": "여행·나들이 준비",
-  "parentHeadline": "가고 싶은 여행, 다음 순서만 보시면 됩니다.",
-  "parentSub": "브라보 마이 라이프는 오늘 즐길 일과 나들이 준비를 옆에서 도와드려요.",
+  "parentSub": "당일권은 취향을 보고, 오늘 쓸 만한 한 장을 골라 드려요.",
   "fromChildBanner": "가족이 보내 드린 화면입니다.",
-  "consentBlock": "이 화면은 여신 분의 기기에만 적힙니다. 열어 보시면 오늘 즐길 일부터 고를 수 있어요.",
+  "consentBlock": "이 화면은 여신 분의 기기에만 적힙니다. 열어 보시면 오늘 엄선부터 볼 수 있어요.",
   "consentYes": "열어 볼게요",
   "consentNo": "지금은 안 볼게요",
   "consentClosed": "닫아 두었습니다.",
-  "ui": {
-    "back": "홈으로",
-    "needLine": "한 줄만 적어 주세요",
-    "needMonth": "달을 골라 주세요",
-    "locked": "앞 순서를 먼저 적어 주세요.",
-    "placeholder": "한 줄로 적어 주세요",
-    "progress": "4단계 중 {n}단계 마쳤어요",
-    "progressNone": "아직 시작 전이에요"
-  },
-  "steps": [
-    {
-      "id": "s1",
-      "title": "가고 싶은 곳",
-      "body": "한 줄이면 충분해요. 예를 들면, 봄에 바다 쪽으로 하루.",
-      "kind": "note",
-      "needsDate": true,
-      "dateLabel": "가고 싶은 달",
-      "button": "가고 싶은 곳 저장"
-    },
-    {
-      "id": "s2",
-      "title": "떠나기 전에 몸 풀기",
-      "body": "이번 주에는 걷기와 몸 풀기부터 해 보세요.",
-      "kind": "checks",
-      "checks": [
-        { "id": "s2a", "label": "이번 주에 20분 정도 걷기" },
-        { "id": "s2b", "label": "어깨와 목을 5분 풀기" }
-      ],
-      "link": {
-        "urlKey": "yt_stretch",
-        "disclaimer": "운동",
-        "label": "몸 풀기 찾아보기"
-      }
-    },
-    {
-      "id": "s3",
-      "title": "나가기 전에 챙길 것",
-      "body": "짐이든 서류든, 빠뜨리면 곤란한 것만 이름과 날짜로 적어 주세요.",
-      "kind": "note",
-      "needsDate": true,
-      "dateLabel": "언제까지 챙길지",
-      "button": "챙길 것 저장",
-      "link": {
-        "urlKey": "korea_travel",
-        "disclaimer": "예약",
-        "label": "여행지 정보 보기"
-      }
-    },
-    {
-      "id": "s4",
-      "title": "예약 찾아보기",
-      "body": "앞 순서를 적으신 뒤에 여세요. 이 화면에서 예약이나 결제가 끝나지는 않아요.",
-      "kind": "booking",
-      "unlockAfter": ["s1", "s3"],
-      "button": "여기까지 했어요",
-      "link": {
-        "urlKey": "google_travel",
-        "disclaimer": "예약",
-        "label": "항공 찾아보기"
-      }
-    }
-  ],
   "sendCard": {
-    "title": "부모님께 보낼 카톡",
-    "lead": "아래 문장을 카톡에 붙여 넣으세요. 부르는 말은 보내기 전에 고치셔도 됩니다. 나이는 부모님 본인이 적으십니다.",
-    "message": "어머니, 안녕하세요.\n브라보 마이 라이프예요.\n나이만 적으시면, 오늘 즐겨 보실 일과 나들이 준비를 보여 드려요.\n\n{{URL}}",
-    "watchout": "열어 보셨는지 확인하지 마시고, 대신 예약하거나 결제하지 마세요. 꼭 열라고 재촉하지 마시고요. 만 19세 미만에게는 보내지 마세요.",
-    "copyMessage": "카톡 문장 복사",
+    "title": "짧게 나누기",
+    "lead": "원하시면 이 문장만 보내세요. 대신 보내거나, 열었는지 확인하지 마세요.",
+    "message": "어머니, 안녕하세요.\n당일권이에요. 좋아하는 뮤지션·화가·감독만 가끔 적어 두시면,\n오늘은 그에 맞는 좋은 것만 골라 드려요.\n\n{{URL}}",
+    "watchout": "열람 확인·재촉·대신 예약은 하지 마세요. 만 19세 미만에게는 보내지 마세요.",
+    "copyMessage": "문장 복사",
     "copyLink": "링크만 복사",
-    "preview": "내 휴대폰에서 미리 보기",
+    "preview": "미리 보기",
     "copiedMessage": "복사했어요",
     "copiedLink": "링크를 복사했어요"
   }
