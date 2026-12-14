@@ -16,7 +16,7 @@ let pendingHref = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r10";
+const ASSET_V = "r11";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -65,10 +65,18 @@ function oneLiner(cardId, bandId, gender) {
   if (byBand.default) return byBand.default;
   return block.default || "";
 }
+function daySeed() {
+  const d = new Date();
+  return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+}
+
 function homeCards() {
   const p = profile();
   if (!p) return [];
-  return (catalog.mix[p.band] || ["F", "B", "D"]).map((id) => ({
+  const ids = [...(catalog.mix[p.band] || ["F", "B", "D"])];
+  const rot = Math.abs(daySeed() + Number(p.age || 0)) % ids.length;
+  const ordered = ids.slice(rot).concat(ids.slice(0, rot));
+  return ordered.map((id) => ({
     ...catalog.cards[id],
     oneLiner: oneLiner(id, p.band, p.gender),
   }));
@@ -177,6 +185,8 @@ function syncChrome() {
   $("#btnSend").textContent = catalog.shell.send;
   $("#btnDisclaimer").textContent = catalog.shell.notice;
   document.title = catalog.shell.brand;
+  const fromChild = parseRoute().params.get("from") === "child";
+  $("#btnSend").hidden = fromChild || isLookOnly();
 }
 
 function bindGoes() {
@@ -185,33 +195,38 @@ function bindGoes() {
   );
 }
 
-function greetLine() {
-  const h = new Date().getHours();
-  if (h < 11) return "아침에 살맛 나는 일";
-  if (h < 17) return "지금 살맛 나는 일";
-  if (h < 21) return "저녁에 살맛 나는 일";
-  return "오늘을 천천히 마무리하며";
-}
-
 function todayHint() {
-  const p = profile();
-  if (!p) return null;
-  const cards = homeCards();
   const pr = ladderProgress();
   if (pr.n > 0 && pr.n < pr.total) {
     return {
-      title: "여행 준비, 이어서",
-      body: `${pr.n}단계까지 되어 있어요. 다음 순서만 보시면 됩니다.`,
+      title: "여행 준비",
+      body: `${pr.n}단계까지 적어 두셨어요. 다음 순서만 보시면 됩니다.`,
       go: "#/ladder",
+      cta: "다음 순서 보기",
     };
   }
-  const first = cards[0];
-  if (!first) return null;
-  return {
-    title: greetLine(),
-    body: first.oneLiner,
-    go: first.opensLadder ? "#/ladder" : `#/card/${first.id}`,
-  };
+  if (pr.n >= pr.total && pr.total > 0) {
+    const place = (notesMap().s1 || "").trim();
+    return {
+      title: "여행 준비가 끝났어요",
+      body: place || "적어 두신 준비를 다시 보실 수 있어요.",
+      go: "#/ladder",
+      cta: "다시 보기",
+    };
+  }
+  const notes = notesMap();
+  const remembered = [
+    { key: "s1", title: "가고 싶다고 적으신 곳", go: "#/ladder" },
+    { key: "d1", title: "안부 전하실 분", go: "#/card/D" },
+    { key: "e1", title: "해보고 싶은 일", go: "#/card/E" },
+  ];
+  for (const item of remembered) {
+    const text = (notes[item.key] || "").trim();
+    if (text) {
+      return { title: item.title, body: text, go: item.go, cta: "이어서" };
+    }
+  }
+  return null;
 }
 
 function renderProfile() {
@@ -241,7 +256,7 @@ function renderProfile() {
         .join("")}
     </div>
     <button type="button" class="btn primary block" id="saveProfile">${pf.save}</button>
-    <button type="button" class="btn ghost block" data-go="#/">${pf.cancel}</button>
+    ${cur && !cur.look ? `<button type="button" class="btn ghost block" data-go="#/">${pf.cancel}</button>` : ""}
   `;
   let gender = (cur && cur.gender) || "unset";
   const ageIn = $("#ageIn");
@@ -318,7 +333,7 @@ function renderHome() {
     ${
       hint
         ? `<section class="today-strip"><strong>${hint.title}</strong><p>${hint.body}</p>
-           <button type="button" class="btn primary block" data-go="${hint.go}" style="margin-top:10px">이어서 보기</button></section>`
+           <button type="button" class="btn primary block" data-go="${hint.go}" style="margin-top:10px">${hint.cta || "이어서"}</button></section>`
         : ""
     }
     <div class="cards">
@@ -645,17 +660,40 @@ function renderSend() {
     $("#adultHint").hidden = false;
     return false;
   };
+  const copyText = async (text, btn, okLabel) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = okLabel;
+      return true;
+    } catch {
+      try {
+        if (navigator.share) {
+          await navigator.share({ text });
+          btn.textContent = okLabel;
+          return true;
+        }
+      } catch {
+        /* fall through */
+      }
+      const range = document.createRange();
+      const pre = main().querySelector(".kakao");
+      if (pre) {
+        range.selectNodeContents(pre);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+      btn.textContent = "문장을 길게 눌러 복사해 주세요";
+      return false;
+    }
+  };
   $("#copyMsg").onclick = async () => {
     if (!needAdult()) return;
-    await navigator.clipboard.writeText(msg);
-    track("send_copy", { kind: "message" });
-    $("#copyMsg").textContent = sc.copiedMessage;
+    if (await copyText(msg, $("#copyMsg"), sc.copiedMessage)) track("send_copy", { kind: "message" });
   };
   $("#copyUrl").onclick = async () => {
     if (!needAdult()) return;
-    await navigator.clipboard.writeText(url);
-    track("send_copy", { kind: "url" });
-    $("#copyUrl").textContent = sc.copiedLink;
+    if (await copyText(url, $("#copyUrl"), sc.copiedLink)) track("send_copy", { kind: "url" });
   };
   bindGoes();
 }

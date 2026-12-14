@@ -5,7 +5,7 @@
     "google_travel": {
       "host": "www.google.com",
       "href": "https://www.google.com/travel/flights",
-      "label": "항공이랑 숙소 찾아보기"
+      "label": "항공 찾아보기"
     },
     "korea_travel": {
       "host": "korean.visitkorea.or.kr",
@@ -20,7 +20,7 @@
     "yt_stretch": {
       "host": "www.youtube.com",
       "href": "https://www.youtube.com/results?search_query=%EB%AA%B8+%ED%92%80%EA%B8%B0",
-      "label": "몸 풀기 영상 보기"
+      "label": "몸 풀기 찾아보기"
     }
   },
   "disclaimers": {
