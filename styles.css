@@ -59,10 +59,11 @@ html, body {
   margin: 6px 0 0;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(2.05rem, 8.5vw, 2.55rem);
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  font-size: clamp(1.45rem, 6.2vw, 1.85rem);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
   color: var(--ink);
+  max-width: 12.5em;
 }
 
 .top-actions { display: flex; gap: 8px; flex-shrink: 0; }
