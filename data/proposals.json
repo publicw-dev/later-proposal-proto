@@ -1,0 +1,125 @@
+{
+  "season": "2026-겨울",
+  "as_of": "2026-12-14",
+  "stages": {
+    "mid": {
+      "label": "중년",
+      "headline": "일은 계속되고, 미뤄 둔 것만 순서가 없다.",
+      "cardIds": ["F", "E", "B"]
+    },
+    "senior": {
+      "label": "장년",
+      "headline": "시간은 늘고, 몸·사람·역할이 바뀐다.",
+      "cardIds": ["A", "D", "B"]
+    },
+    "elder": {
+      "label": "초노",
+      "headline": "가까운 것부터. 긴 입력은 필요 없다.",
+      "cardIds": ["D", "C", "B"]
+    }
+  },
+  "cards": {
+    "A": {
+      "id": "A",
+      "title": "지금 구간",
+      "oneLiner": "이번 달, 하나만 앞에 둡니다.",
+      "cta": "이번 달 하나 보기",
+      "steps": [
+        { "id": "a1", "label": "이번 달에 지키고 싶은 말 한 줄", "kind": "note" },
+        { "id": "a2", "label": "그 말을 방해하는 일 하나 이름만", "kind": "check" }
+      ]
+    },
+    "B": {
+      "id": "B",
+      "title": "몸 · 움직임",
+      "oneLiner": "처방 없이, 이번 주 움직임만 붙잡습니다.",
+      "cta": "움직임 체크",
+      "steps": [
+        { "id": "b1", "label": "걷기 20분 (이번 주 3번 중 1)", "kind": "check" },
+        { "id": "b2", "label": "어깨·목 스트레칭 5분", "kind": "check" },
+        {
+          "id": "b3",
+          "label": "스트레칭 참고 영상 (외부)",
+          "kind": "link",
+          "urlKey": "yt_stretch",
+          "disclaimer": "운동"
+        }
+      ]
+    },
+    "C": {
+      "id": "C",
+      "title": "먹는 것",
+      "oneLiner": "진단·식단 처방 아님. 습관 하나만.",
+      "cta": "습관 하나",
+      "steps": [
+        { "id": "c1", "label": "물 한 잔을 식사 전에", "kind": "check" },
+        { "id": "c2", "label": "야식 대신 차 한 잔 실험 (이번 주 2회)", "kind": "check" }
+      ]
+    },
+    "D": {
+      "id": "D",
+      "title": "사람",
+      "oneLiner": "가까운 사람에게, 이번 주 한 번.",
+      "cta": "연락 한 번",
+      "steps": [
+        { "id": "d1", "label": "이름 하나 정하기", "kind": "note" },
+        { "id": "d2", "label": "전화·메시지·만남 중 하나로 닿기", "kind": "check" }
+      ]
+    },
+    "E": {
+      "id": "E",
+      "title": "하고 싶은 것",
+      "oneLiner": "취미·봉사·취향 — 체험 문을 외부에서 엽니다.",
+      "cta": "체험 문 열기",
+      "steps": [
+        { "id": "e1", "label": "이번 계절에 해보고 싶은 것 한 줄", "kind": "note" },
+        {
+          "id": "e2",
+          "label": "지역 문화·여가 정보 (외부)",
+          "kind": "link",
+          "urlKey": "korea_travel",
+          "disclaimer": "예약"
+        }
+      ]
+    },
+    "F": {
+      "id": "F",
+      "title": "여행 · 모험",
+      "oneLiner": "가고 싶다면 — 몸, 자격 기한, 목적지, 예약 순서.",
+      "cta": "여행 사다리 열기",
+      "ladder": true,
+      "steps": [
+        {
+          "id": "f1",
+          "label": "가고 싶은 곳·하고 싶은 일 한 줄",
+          "kind": "note",
+          "hint": "예: 제주 바다에서 숨 쉬듯 수영"
+        },
+        {
+          "id": "f2",
+          "label": "몸 준비 — 걷기 20분 × 이번 주 3",
+          "kind": "check"
+        },
+        {
+          "id": "f3",
+          "label": "자격·수업 안내 살펴보기 (외부 · 합격 보장 아님)",
+          "kind": "link",
+          "urlKey": "wiki_scuba",
+          "disclaimer": "예약"
+        },
+        {
+          "id": "f4",
+          "label": "가는 달·후보지 하나 적기",
+          "kind": "note"
+        },
+        {
+          "id": "f5",
+          "label": "항공·숙소 검색 (외부 · 이 앱은 계약 당사자 아님)",
+          "kind": "link",
+          "urlKey": "google_travel",
+          "disclaimer": "예약"
+        }
+      ]
+    }
+  }
+}

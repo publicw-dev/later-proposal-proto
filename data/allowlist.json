@@ -1,0 +1,31 @@
+{
+  "as_of": "2026-12-14",
+  "note": "프로토타입용 공개 정보 URL. 제휴·광고 대가 없음. 예약·결제는 외부 사업자.",
+  "urls": {
+    "google_travel": {
+      "host": "www.google.com",
+      "href": "https://www.google.com/travel/flights",
+      "label": "Google 여행 · 항공 검색"
+    },
+    "korea_travel": {
+      "host": "korean.visitkorea.or.kr",
+      "href": "https://korean.visitkorea.or.kr/",
+      "label": "대한민국 구석구석"
+    },
+    "wiki_scuba": {
+      "host": "ko.wikipedia.org",
+      "href": "https://ko.wikipedia.org/wiki/%EC%8A%A4%EC%BF%A0%EB%B2%84_%EB%8B%A4%EC%9D%B4%EB%B9%99",
+      "label": "스쿠버다이빙 개요 (위키백과)"
+    },
+    "yt_stretch": {
+      "host": "www.youtube.com",
+      "href": "https://www.youtube.com/results?search_query=%EC%A4%91%EB%85%84+%EC%8A%A4%ED%8A%B8%EB%A0%88%EC%B9%AD",
+      "label": "중년 스트레칭 검색 (YouTube)"
+    }
+  },
+  "disclaimers": {
+    "운동": "운동 안내는 재활·운동 처방이 아닙니다. 통증·어지러움·기존 질환이 있으면 멈추고 전문가에게 확인하세요. 이어지는 화면은 외부 제공자입니다.",
+    "예약": "이 버튼은 외부 사업자 화면으로 이동합니다. 이 앱은 계약 당사자가 아니며, 결제·취소·환불·자격 발급을 완료하지 않습니다. 가격·잔여·요건은 그 화면에서 확인하세요.",
+    "건강": "식사·건강 카드는 진료·영양 처방이 아닙니다. 질환·약·알레르기는 여기서 판단하지 않습니다."
+  }
+}

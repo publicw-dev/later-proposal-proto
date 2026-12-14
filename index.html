@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="후반전 — 제안형 실행 대시보드 프로토타입. 의료·투자·법률 자문 아님. 수명 예고 없음." />
+  <title>후반전 · 제안형 프로토</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,550;9..144,700&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="top">
+      <div>
+        <p class="eyebrow">프로토 · 이 기기만 저장 · 유입 실험</p>
+        <h1 class="brand">후반전</h1>
+      </div>
+      <button type="button" class="chip" id="btnDisclaimer" aria-label="고지 보기">고지</button>
+    </header>
+    <p class="legal-line">의료·투자·법률 자문 아님 · 사망일·살날 표시 없음 · 예약은 외부</p>
+    <main id="main" class="main"></main>
+  </div>
+
+  <dialog id="dlg" class="dlg">
+    <form method="dialog" class="dlg-body">
+      <h2 id="dlgTitle">외부 사이트로 이동합니다</h2>
+      <p id="dlgText"></p>
+      <div class="dlg-actions">
+        <button value="cancel" class="btn ghost">닫기</button>
+        <button value="ok" class="btn primary" id="dlgOk">외부에서 열기</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>
