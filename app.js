@@ -783,7 +783,7 @@ function renderDisclaimer() {
     <h2 class="headline">${catalog.notice.title}</h2>
     <ul class="bullets">${catalog.notice.items.map((x) => `<li>${x}</li>`).join("")}</ul>
     <p class="legal-line">${catalog.notice.footer}</p>
-    <button type="button" class="btn ghost block" data-go="#/">오늘로</button>
+    <button type="button" class="btn ghost block" data-go="#/">오늘 할 일로</button>
   `;
   bindGoes();
 }
