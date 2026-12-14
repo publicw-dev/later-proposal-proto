@@ -20,7 +20,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r24";
+const ASSET_V = "r25";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -321,6 +321,16 @@ function pickKey(kind, name) {
   return `${kind}|${name}`;
 }
 
+function clearOnboardDock() {
+  const dock = $("#onboardDock");
+  if (dock) dock.remove();
+  $("#app")?.classList.remove("has-dock");
+}
+
+function kindLabel(kind) {
+  return catalog?.taste?.kinds?.[kind] || kind;
+}
+
 function renderOnboard() {
   const ob = catalog.onboard;
   const min = picksData?.min || 3;
@@ -331,11 +341,15 @@ function renderOnboard() {
   const paint = () => {
     const n = selected.size;
     const ready = n >= min;
+    const pct = Math.min(100, Math.round((n / min) * 100));
     $("#eyebrow").textContent = catalog.shell.eyebrow;
+    $("#app").classList.add("has-dock");
     main().innerHTML = `
-      <h2 class="headline">${ob.headline}</h2>
-      <p class="lead">${ob.lead}</p>
-      <p class="date-line">${ob.count} ${n} / ${min}~${max}</p>
+      <div class="onboard-head">
+        <h2 class="headline">${ob.headline}</h2>
+        <p class="lead">${ob.lead}</p>
+        <div class="progress-rail" aria-hidden="true"><span style="width:${pct}%"></span></div>
+      </div>
       ${(picksData?.groups || [])
         .map(
           (g) => `
@@ -345,7 +359,9 @@ function renderOnboard() {
             .map((it) => {
               const k = pickKey(it.kind, it.name);
               const on = selected.has(k);
-              return `<button type="button" class="pick-chip ${on ? "is-on" : ""}" data-pick="${k}">${it.name}</button>`;
+              return `<button type="button" class="pick-chip ${on ? "is-on" : ""}" data-pick="${k}" aria-pressed="${on}">
+                <span class="pick-kind">${kindLabel(it.kind)}</span>${it.name}
+              </button>`;
             })
             .join("")}
         </div>`
@@ -362,6 +378,16 @@ function renderOnboard() {
       </label>
       <button type="button" class="btn ghost block" id="customAdd">${ob.customAdd}</button>
       <p class="legal-line" id="onboardErr" ${ready ? "hidden" : ""}>${ob.need}</p>
+    `;
+    let dock = $("#onboardDock");
+    if (!dock) {
+      dock = document.createElement("div");
+      dock.id = "onboardDock";
+      dock.className = "onboard-dock";
+      $("#app").appendChild(dock);
+    }
+    dock.innerHTML = `
+      <div class="dock-meta"><span>${ob.count}</span><strong>${n} / ${min}~${max}</strong></div>
       <button type="button" class="btn primary block" id="onboardSave" ${ready ? "" : "disabled"}>${ob.save}</button>
     `;
     let customKind = "musician";
@@ -404,6 +430,7 @@ function renderOnboard() {
       setTaste(list);
       localStorage.setItem(K.onboarded, "1");
       track("onboard_done", { n: list.length });
+      clearOnboardDock();
       go("#/reveal");
     };
   };
@@ -412,29 +439,33 @@ function renderOnboard() {
 
 function renderReveal() {
   ensureDefaultProfile();
+  clearOnboardDock();
   const rv = catalog.reveal;
   const tastes = tasteList();
   const hero = todayGems()[0];
-  $("#eyebrow").textContent = rv.headline;
+  $("#eyebrow").textContent = catalog.shell.eyebrow;
   main().innerHTML = `
-    <h2 class="headline">${rv.headline}</h2>
-    <p class="lead">${rv.lead}</p>
-    <div class="taste-chips">
-      ${tastes.map((t) => `<span class="taste-chip">${t.name}</span>`).join("")}
+    <div class="reveal-screen">
+      <p class="reveal-kicker">맞춤 결과</p>
+      <h2 class="headline">${rv.headline}</h2>
+      <p class="lead">${rv.lead}</p>
+      <div class="taste-chips">
+        ${tastes.map((t) => `<span class="taste-chip">${t.name}</span>`).join("")}
+      </div>
+      ${
+        hero
+          ? `<button type="button" class="card card-hero" data-go="#/gem/${hero.id}">
+              <p class="kicker">${hero.kind}${hero.minutes ? ` · 약 ${hero.minutes}분` : ""}</p>
+              <h3>${hero.title}</h3>
+              <p>${hero.oneLiner}</p>
+              ${hero.needAccess ? `<p class="legal-line">${rv.needAccess}</p>` : ""}
+              <div class="cta-row"><span>${catalog.home.open}</span></div>
+            </button>`
+          : `<p class="banner">맞는 할 일을 찾지 못했습니다. 좋아하는 것을 더 고르세요.</p>`
+      }
+      <button type="button" class="btn primary block" data-go="#/">${rv.cta}</button>
+      <button type="button" class="btn ghost block" data-go="#/onboard">${catalog.home.toTaste}</button>
     </div>
-    ${
-      hero
-        ? `<button type="button" class="card card-hero" data-go="#/gem/${hero.id}">
-            <p class="kicker">${hero.kind}${hero.minutes ? ` · 약 ${hero.minutes}분` : ""}</p>
-            <h3>${hero.title}</h3>
-            <p>${hero.oneLiner}</p>
-            ${hero.needAccess ? `<p class="legal-line">${rv.needAccess}</p>` : ""}
-            <div class="cta-row"><span>${catalog.home.open}</span></div>
-          </button>`
-        : `<p class="banner">맞는 할 일을 찾지 못했습니다. 좋아하는 것을 더 고르세요.</p>`
-    }
-    <button type="button" class="btn primary block" data-go="#/">${rv.cta}</button>
-    <button type="button" class="btn ghost block" data-go="#/onboard">${catalog.home.toTaste}</button>
   `;
   bindGoes();
 }
@@ -983,6 +1014,7 @@ function route() {
   if (!catalog || !allowlist || !gems || !picksData) return;
   syncChrome();
   const r = parseRoute();
+  if (r.name !== "onboard") clearOnboardDock();
   if (r.name === "send") return renderSend();
   if (r.name === "disclaimer") return renderDisclaimer();
   if (r.name === "profile") return renderProfile();
