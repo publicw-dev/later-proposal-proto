@@ -1,44 +1,44 @@
 {
-  "as_of": "2026-12-14",
-  "note": "앱 안에서 끝나지 않을 때만 씁니다. 예약·결제·스트리밍·공식 안내용.",
+  "as_of": "2026-12-15",
+  "note": "이 화면에서 끝나지 않을 때만 씁니다.",
   "urls": {
     "yt_coltrane": {
       "host": "www.youtube.com",
-      "href": "https://www.youtube.com/results?search_query=John+Coltrane+Favorite+Things",
-      "label": "콜트레인 음원 찾기"
+      "href": "https://www.youtube.com/results?search_query=John+Coltrane",
+      "label": "유튜브에서 콜트레인 찾기"
     },
     "yt_bach": {
       "host": "www.youtube.com",
-      "href": "https://www.youtube.com/results?search_query=Bach+one+movement",
-      "label": "바흐 음원 찾기"
+      "href": "https://www.youtube.com/results?search_query=%EB%B0%94%ED%9D%90",
+      "label": "유튜브에서 바흐 찾기"
     },
     "yt_beethoven": {
       "host": "www.youtube.com",
-      "href": "https://www.youtube.com/results?search_query=Beethoven+slow+movement",
-      "label": "베토벤 음원 찾기"
+      "href": "https://www.youtube.com/results?search_query=%EB%B2%A0%ED%86%A0%EB%B2%A4+%EB%8A%90%EB%A6%B0",
+      "label": "유튜브에서 베토벤 찾기"
     },
     "yt_miles": {
       "host": "www.youtube.com",
       "href": "https://www.youtube.com/results?search_query=Miles+Davis+Kind+of+Blue",
-      "label": "마일스 음원 찾기"
+      "label": "유튜브에서 마일스 찾기"
     },
     "museum_info": {
       "host": "www.mmca.go.kr",
       "href": "https://www.mmca.go.kr/",
-      "label": "전시·입장 정보"
+      "label": "미술관 안내 보기"
     },
     "park_info": {
       "host": "korean.visitkorea.or.kr",
       "href": "https://korean.visitkorea.or.kr/",
-      "label": "장소·운영 정보"
+      "label": "장소 안내 보기"
     }
   },
   "disclaimers": {
-    "문화": "바깥 사이트에서 재생·예약·결제가 이뤄질 수 있습니다. 당일권은 중개하지 않습니다."
+    "문화": "다른 사이트에서 재생·예약·결제가 이뤄질 수 있습니다. 당일권은 중간에 서지 않습니다."
   },
   "dialog": {
-    "title": "잠깐, 바깥으로 갑니다",
-    "ok": "계속",
-    "cancel": "여기 머물기"
+    "title": "다른 사이트로 갑니다",
+    "ok": "이동",
+    "cancel": "닫기"
   }
 }

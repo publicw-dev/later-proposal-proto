@@ -17,7 +17,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r17";
+const ASSET_V = "r18";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -265,6 +265,14 @@ function syncChrome() {
   $("#btnSend").hidden = fromChild || isLookOnly();
 }
 
+function ensureDefaultProfile() {
+  if (profile()) return profile();
+  const band = catalog.bands.find((b) => b.id === "a40") || catalog.bands[2];
+  const age = Math.round((band.min + band.max) / 2);
+  setProfile({ age, band: band.id, bandLabel: band.label });
+  return profile();
+}
+
 function baseUrl() {
   return `${location.origin}${location.pathname.replace(/index\.html$/, "")}`;
 }
@@ -274,13 +282,59 @@ function modeBadge(g) {
   return `<span class="badge ${g.mode === "out" ? "badge-out" : "badge-here"}">${label}</span>`;
 }
 
+function renderWelcome() {
+  const w = catalog.welcome;
+  const chips = [
+    { kind: "director", name: "봉준호" },
+    { kind: "writer", name: "한강" },
+    { kind: "painter", name: "모네" },
+    { kind: "musician", name: "콜트레인" },
+    { kind: "musician", name: "바흐" },
+  ];
+  $("#eyebrow").textContent = catalog.shell.eyebrow;
+  main().innerHTML = `
+    <h2 class="headline">${w.headline}</h2>
+    <p class="lead">${w.lead}</p>
+    <p class="section-label">${w.chipsHint}</p>
+    <div class="taste-chips suggest">
+      ${chips.map((s) => `<button type="button" class="taste-chip btnish" data-quick="${s.kind}|${s.name}">${s.name}</button>`).join("")}
+    </div>
+    <label class="date-lab">${w.nameLabel}
+      <input type="text" id="welcomeName" placeholder="${w.namePlaceholder}" maxlength="40" autocomplete="off" />
+    </label>
+    <button type="button" class="btn primary block" id="welcomeSave">${w.save}</button>
+    <button type="button" class="btn ghost block" id="welcomeSkip">${w.skip}</button>
+  `;
+  const finish = (kind, name) => {
+    ensureDefaultProfile();
+    if (name) addTaste(kind || "other", name);
+    track("welcome_done", { named: !!name });
+    goHome();
+  };
+  main().querySelectorAll("[data-quick]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const [k, n] = b.dataset.quick.split("|");
+      finish(k, n);
+    })
+  );
+  $("#welcomeSave").onclick = () => {
+    const name = ($("#welcomeName").value || "").trim();
+    if (!name) {
+      $("#welcomeSave").textContent = catalog.taste.needName;
+      return;
+    }
+    finish("other", name);
+  };
+  $("#welcomeSkip").onclick = () => finish(null, null);
+}
+
 function renderProfile() {
   const cur = profile();
   const pf = catalog.profile;
   const selected = cur && !cur.look ? cur.band : "";
-  $("#eyebrow").textContent = catalog.shell.eyebrow;
+  $("#eyebrow").textContent = pf.ageLabel;
   main().innerHTML = `
-    <p class="headline">${pf.headline}</p>
+    <h2 class="headline">${pf.headline}</h2>
     <p class="lead">${pf.notice}</p>
     <div class="band-grid" id="bandGrid" role="listbox" aria-label="${pf.ageLabel}">
       ${catalog.bands
@@ -340,18 +394,17 @@ function renderConsent() {
 function renderHome() {
   const fromChild = parseRoute().params.get("from") === "child";
   if (fromChild && !isLookOnly() && localStorage.getItem(K.consent) !== "1") return renderConsent();
-  if (!profile()) return renderProfile();
+  if (!profile()) return renderWelcome();
 
-  const p = profile();
   const tastes = tasteList();
   const picks = todayGems();
   const done = read(K.doneGems, {});
   const doneToday = picks.filter((g) => done[g.id] === todayKey());
 
   $("#eyebrow").textContent = isLookOnly()
-    ? "미리보기 · 저장 안 됨"
+    ? "미리보기 · 저장되지 않음"
     : fromChild
-      ? "공유로 열림"
+      ? "링크로 열림"
       : todayLabel();
 
   const hero = picks[0];
@@ -359,7 +412,7 @@ function renderHome() {
   const heroHits = hero ? matchedNames(hero) : [];
   const heroDone = hero && done[hero.id] === todayKey();
   const heroMeta = hero
-    ? [hero.kind, hero.place, hero.minutes ? `${hero.minutes}분` : ""].filter(Boolean).join(" · ")
+    ? [hero.place, hero.minutes ? `약 ${hero.minutes}분` : ""].filter(Boolean).join(" · ")
     : "";
 
   const tasteAfter = tastes.length
@@ -368,40 +421,45 @@ function renderHome() {
         .map((t) => `<span class="taste-chip">${t.name}</span>`)
         .join("")}${tastes.length > 5 ? `<span class="taste-chip">+${tastes.length - 5}</span>` : ""}</div>
        <p class="hint">${catalog.home.withTaste}</p>`
-    : `<p class="hint after">${catalog.home.emptyTaste} <button type="button" class="linkish" data-go="#/taste">이름 하나 남기기</button></p>`;
+    : `<p class="hint after">${catalog.home.emptyTaste} <button type="button" class="linkish" data-go="#/taste">이름 적기</button></p>`;
 
   main().innerHTML = `
-    ${isLookOnly() ? `<p class="banner">미리보기입니다. 저장되지 않습니다.</p>` : ""}
+    ${isLookOnly() ? `<p class="banner">미리보기입니다. 적어 보셔도 저장되지 않습니다.</p>` : ""}
     ${doneToday.length ? `<p class="toast-ok">${catalog.home.doneToday}</p>` : ""}
     <div class="cards">
       ${
         hero
           ? `<button type="button" class="card card-hero ${heroDone ? "is-done" : ""}" data-go="#/gem/${hero.id}">
           <div class="card-top">
-            <p class="kicker">${heroMeta}</p>
+            <p class="kicker">${hero.kind}${heroMeta ? ` · ${heroMeta}` : ""}</p>
             ${modeBadge(hero)}
           </div>
           <h3>${hero.title}</h3>
           <p>${hero.oneLiner}</p>
           ${heroHits.length ? `<p class="match">${heroHits.join(" · ")}</p>` : ""}
-          ${hero.whyBest ? `<p class="why-inline">${hero.whyBest}</p>` : ""}
           <div class="cta-row"><span>${heroDone ? "다시 보기" : catalog.home.open}</span></div>
         </button>`
-          : `<p class="banner">오늘은 맞는 표가 없습니다.</p>`
+          : `<p class="banner">오늘은 고를 일이 없습니다.</p>`
       }
-      ${alts
-        .map((g) => {
-          const isDone = done[g.id] === todayKey();
-          return `<button type="button" class="card card-alt ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">
+      ${
+        alts.length
+          ? `<p class="section-label" style="margin-top:18px">${catalog.home.alts}</p>` +
+            alts
+              .map((g) => {
+                const isDone = done[g.id] === todayKey();
+                return `<button type="button" class="card card-alt ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">
             <span class="alt-kind">${g.kind}</span>
             <span class="alt-title">${g.title}</span>
           </button>`;
-        })
-        .join("")}
+              })
+              .join("")
+          : ""
+      }
     </div>
     ${tasteAfter}
     <div class="nav-row">
       <button type="button" class="btn ghost" data-go="#/taste">${catalog.home.toTaste}</button>
+      <button type="button" class="btn ghost" data-go="#/profile">${catalog.home.toProfile}</button>
     </div>
   `;
   bindGoes();
@@ -667,15 +725,15 @@ function renderGem(id) {
 function renderSend() {
   const sc = {
     title: "보내기",
-    lead: "문장만 복사해 직접 보내세요. 대신 보내거나 열람을 확인하지 않습니다.",
+    lead: "아래 문장을 복사해 직접 보내세요. 대신 보내 드리거나, 열어 보셨는지 확인하지 않습니다.",
     message:
-      "당일권 — 취향 이름만 남기면, 오늘 쓸 만한 표 한 장을 앱 안에서 끝냅니다.\n\n{{URL}}",
-    watchout: "만 19세 미만에게는 보내지 마세요. 열람 확인·재촉은 하지 마세요.",
+      "당일권입니다. 좋아하는 사람 이름만 적으면, 오늘 할 일을 하나만 골라 줍니다.\n\n{{URL}}",
+    watchout: "만 19세 미만에게는 보내지 마세요. 열어 보셨는지 묻지 마세요.",
     copyMessage: "문장 복사",
-    copyLink: "링크만",
-    preview: "미리보기",
-    copiedMessage: "복사됨",
-    copiedLink: "링크 복사됨",
+    copyLink: "링크만 복사",
+    preview: "미리 보기",
+    copiedMessage: "복사했습니다",
+    copiedLink: "링크를 복사했습니다",
   };
   const url = `${baseUrl()}#/?from=child`;
   const msg = sc.message.replace("{{URL}}", url);
