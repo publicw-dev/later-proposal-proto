@@ -66,15 +66,80 @@ html, body {
 }
 
 .card-hero {
-  border-color: #9eb8a3;
-  background: linear-gradient(180deg, #fffef9 0%, #f3faf4 100%);
+  border-color: #8fbf9a;
+  background: linear-gradient(165deg, #fffef8 0%, #eef7f0 55%, #f7f3ea 100%);
+  box-shadow: 0 14px 36px rgba(47, 107, 79, 0.12);
+  padding: 22px 20px 18px;
 }
+.card-hero h2 { font-size: 1.38rem; }
 .card .kicker {
   margin: 0 0 6px;
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--accent);
+}
+.card .meta, .meta {
+  margin: 10px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.meta.big { font-size: 15px; margin: 0 0 12px; }
+.card .match, .match {
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--accent-ink);
+}
+.date-line {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+.taste-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.taste-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font-size: 14px;
+  color: var(--ink);
+}
+.taste-chip.btnish {
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 44px;
+  background: var(--accent-soft);
+  border-color: #b7d4c0;
+  color: var(--accent-ink);
+}
+.banner.soft {
+  background: #f7f3ea;
+  border-color: #e0d6c4;
+  color: var(--ink);
+}
+.top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 52%;
+}
+.top-actions .chip {
+  padding: 0 12px;
+  font-size: 13px;
 }
 
 .top-actions { display: flex; gap: 8px; flex-shrink: 0; }

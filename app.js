@@ -15,7 +15,7 @@ let pendingDisc = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r14";
+const ASSET_V = "r15";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -81,47 +81,56 @@ function tasteBlob() {
     .toLowerCase();
 }
 
+function norm(s) {
+  return String(s || "")
+    .toLowerCase()
+    .replace(/\s+/g, "");
+}
+
 function scoreGem(gem, band) {
   if (!gem.ages.includes(band)) return -1;
   const tastes = tasteList();
+  const done = read(K.doneGems, {});
+  const today = new Date().toISOString().slice(0, 10);
+  let s = gem.effort === "low" ? 1.2 : 1;
+  if (done[gem.id] === today) s -= 3;
+
   if (!tastes.length) {
-    return gem.effort === "low" ? 2 : 1;
+    return s + (gem.effort === "low" ? 1 : 0.3);
   }
-  const blob = tasteBlob();
-  let s = 0;
-  const matched = [];
-  for (const tag of gem.tags || []) {
-    const t = tag.toLowerCase();
-    if (blob.includes(t) || tastes.some((x) => x.name.toLowerCase().includes(t) || t.includes(x.name.toLowerCase()))) {
-      s += 4;
-      matched.push(tag);
-    }
-  }
+
   for (const t of tastes) {
+    const name = norm(t.name);
+    if (!name) continue;
+    if (norm(gem.title).includes(name) || (gem.tags || []).some((tag) => norm(tag).includes(name) || name.includes(norm(tag)))) {
+      s += 8;
+    }
     const kindMap = {
-      musician: ["음악", "재즈", "클래식", "민요", "뮤지션"],
-      painter: ["화가", "그림", "미술", "인상파", "현대미술"],
-      director: ["감독", "영화", "상영"],
+      musician: ["재즈", "클래식", "민요", "음악", "뮤지션"],
+      painter: ["화가", "그림", "미술", "인상파", "현대미술", "빛"],
+      director: ["감독", "영화", "상영", "한국영화"],
       writer: ["작가", "문학", "소설", "시"],
+      other: [],
     };
     for (const tip of kindMap[t.kind] || []) {
-      if ((gem.tags || []).some((tag) => tag.includes(tip)) || gem.kind === tip) {
-        s += 2;
-        matched.push(t.name);
+      if ((gem.tags || []).some((tag) => tag.includes(tip)) || gem.kind === "듣기" && tip === "음악") {
+        s += 1.5;
       }
     }
   }
-  return s > 0 ? s : 0.5;
+  return s;
 }
 
-function matchedTags(gem) {
-  const tastes = tasteList();
-  if (!tastes.length) return [];
-  const blob = tasteBlob();
-  return (gem.tags || []).filter((tag) => {
-    const t = tag.toLowerCase();
-    return blob.includes(t) || tastes.some((x) => x.name.toLowerCase().includes(t));
-  });
+function matchedNames(gem) {
+  const hits = [];
+  for (const t of tasteList()) {
+    const name = norm(t.name);
+    if (!name) continue;
+    if (norm(gem.title).includes(name) || (gem.tags || []).some((tag) => norm(tag).includes(name) || name.includes(norm(tag)))) {
+      hits.push(t.name);
+    }
+  }
+  return [...new Set(hits)];
 }
 
 function todayGems() {
@@ -131,14 +140,30 @@ function todayGems() {
     .map((g) => ({ g, s: scoreGem(g, p.band) }))
     .filter((x) => x.s >= 0)
     .sort((a, b) => b.s - a.s || a.g.id.localeCompare(b.g.id));
-  const top = scored.slice(0, 8);
-  if (!top.length) return [];
-  const rot = Math.abs(daySeed() + Number(p.age || 0)) % top.length;
-  return top
-    .slice(rot)
-    .concat(top.slice(0, rot))
-    .slice(0, 3)
-    .map((x) => x.g);
+  const strong = scored.filter((x) => x.s >= 6);
+  const pool = (strong.length >= 2 ? strong : scored).slice(0, 10);
+  if (!pool.length) return [];
+  const rot = Math.abs(daySeed() + Number(p.age || 0) + tasteList().length * 3) % pool.length;
+  const rotated = pool.slice(rot).concat(pool.slice(0, rot));
+  const out = [];
+  const kinds = new Set();
+  for (const x of rotated) {
+    if (out.length >= 3) break;
+    if (kinds.has(x.g.kind) && out.length < 2) continue;
+    out.push(x.g);
+    kinds.add(x.g.kind);
+  }
+  while (out.length < Math.min(3, rotated.length)) {
+    const next = rotated.find((x) => !out.includes(x.g));
+    if (!next) break;
+    out.push(next.g);
+  }
+  return out;
+}
+
+function todayLabel() {
+  const d = new Date();
+  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
 
 function parseRoute() {
@@ -289,24 +314,36 @@ function renderHome() {
     ? "미리 보기 · 저장되지 않아요"
     : fromChild
       ? "가족이 보내신 화면"
-      : `${p.bandLabel} · 만 ${p.age}세`;
+      : `${todayLabel()} · ${p.bandLabel}`;
 
-  const lead = tastes.length ? catalog.home.withTaste : catalog.home.emptyTaste;
+  const tasteLine = tastes.length
+    ? `<div class="taste-chips">${tastes
+        .slice(0, 6)
+        .map((t) => `<span class="taste-chip">${t.name}</span>`)
+        .join("")}${tastes.length > 6 ? `<span class="taste-chip">+${tastes.length - 6}</span>` : ""}</div>
+       <p class="legal-line">${catalog.home.withTaste}</p>`
+    : `<p class="banner soft">${catalog.home.emptyTaste}<br/><button type="button" class="linkish" data-go="#/taste">좋아하는 이름 하나 남기기</button></p>`;
+
   main().innerHTML = `
-    <p class="legal-line">${lead}</p>
-    ${isLookOnly() ? `<p class="banner">미리 보기입니다. 적어 보셔도 저장되지 않아요.</p>` : ""}
+    <p class="date-line">${todayLabel()}의 표</p>
     <p class="headline">${catalog.home.kicker}</p>
+    ${isLookOnly() ? `<p class="banner">미리 보기입니다. 적어 보셔도 저장되지 않아요.</p>` : ""}
+    ${tasteLine}
     <div class="cards">
       ${picks
-        .map(
-          (g, i) => `
+        .map((g, i) => {
+          const hits = matchedNames(g);
+          const meta = [g.place, g.minutes ? `약 ${g.minutes}분` : ""].filter(Boolean).join(" · ");
+          return `
         <button type="button" class="card ${i === 0 ? "card-hero" : ""}" data-go="#/gem/${g.id}">
           <p class="kicker">${g.kind}${i === 0 ? " · 오늘의 표" : ""}</p>
           <h2>${g.title}</h2>
           <p>${g.oneLiner}</p>
+          ${meta ? `<p class="meta">${meta}</p>` : ""}
+          ${hits.length ? `<p class="match">취향: ${hits.join(", ")}</p>` : ""}
           <div class="cta-row"><span>${catalog.home.open}</span><span>${catalog.home.why}</span></div>
-        </button>`
-        )
+        </button>`;
+        })
         .join("")}
     </div>
     <div class="nav-row">
@@ -317,14 +354,35 @@ function renderHome() {
   bindGoes();
 }
 
+function addTaste(kind, name) {
+  const n = String(name || "").trim();
+  if (!n) return false;
+  if (tasteList().some((t) => norm(t.name) === norm(n) && t.kind === kind)) return true;
+  setTaste([{ id: `t_${Date.now()}`, kind, name: n, t: new Date().toISOString() }, ...tasteList()].slice(0, 40));
+  track("taste_add", { kind });
+  return true;
+}
+
 function renderTaste() {
   const tf = catalog.taste;
   const list = tasteList();
+  const suggestions = [
+    { kind: "painter", name: "모네" },
+    { kind: "musician", name: "콜트레인" },
+    { kind: "director", name: "봉준호" },
+    { kind: "musician", name: "바흐" },
+    { kind: "director", name: "이창동" },
+    { kind: "writer", name: "시" },
+  ];
   $("#eyebrow").textContent = catalog.shell.taste;
   main().innerHTML = `
     <p class="headline">${tf.headline}</p>
     <p class="lead">${tf.lead}</p>
-    <p class="kicker" style="font-weight:700;color:var(--muted)">${tf.kindLabel}</p>
+    <p class="kicker" style="font-weight:700;color:var(--muted)">빠른 메모</p>
+    <div class="taste-chips suggest">
+      ${suggestions.map((s) => `<button type="button" class="taste-chip btnish" data-quick="${s.kind}|${s.name}">${s.name}</button>`).join("")}
+    </div>
+    <p class="kicker" style="margin-top:18px;font-weight:700;color:var(--muted)">${tf.kindLabel}</p>
     <div class="stage-toggle" id="kindToggle">
       ${Object.entries(tf.kinds)
         .map(([id, label], i) => `<button type="button" data-k="${id}" class="${i === 0 ? "is-on" : ""}">${label}</button>`)
@@ -357,18 +415,19 @@ function renderTaste() {
       main().querySelectorAll("[data-k]").forEach((x) => x.classList.toggle("is-on", x.dataset.k === kind));
     })
   );
+  main().querySelectorAll("[data-quick]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const [k, n] = b.dataset.quick.split("|");
+      addTaste(k, n);
+      renderTaste();
+    })
+  );
   $("#saveTaste").onclick = () => {
     const name = ($("#tasteName").value || "").trim();
-    if (!name) {
+    if (!addTaste(kind, name)) {
       $("#saveTaste").textContent = tf.needName;
       return;
     }
-    const next = [
-      { id: `t_${Date.now()}`, kind, name, t: new Date().toISOString() },
-      ...tasteList(),
-    ].slice(0, 40);
-    setTaste(next);
-    track("taste_add", { kind });
     renderTaste();
   };
   main().querySelectorAll("[data-del]").forEach((b) =>
@@ -384,16 +443,18 @@ function renderTaste() {
 function renderGem(id) {
   const g = gems.items.find((x) => x.id === id);
   if (!g) return go("#/");
-  const matched = matchedTags(g);
+  const hits = matchedNames(g);
+  const meta = [g.place, g.minutes ? `약 ${g.minutes}분` : ""].filter(Boolean).join(" · ");
   $("#eyebrow").textContent = g.kind;
   main().innerHTML = `
     <button type="button" class="btn ghost" data-go="#/">${catalog.gem.back}</button>
     <p class="headline" style="margin-top:12px">${g.title}</p>
     <p class="lead">${g.oneLiner}</p>
+    ${meta ? `<p class="meta big">${meta}</p>` : ""}
     <section class="today-strip">
-      <strong>${matched.length ? catalog.gem.matched : catalog.gem.general}</strong>
+      <strong>${hits.length ? catalog.gem.matched : catalog.gem.general}</strong>
       <p>${g.whyBest}</p>
-      ${matched.length ? `<p class="legal-line" style="margin-top:8px">${matched.join(" · ")}</p>` : ""}
+      ${hits.length ? `<p class="match" style="margin-top:10px">${hits.join(" · ")}</p>` : ""}
     </section>
     ${
       g.urlKey && allowlist.urls[g.urlKey]
