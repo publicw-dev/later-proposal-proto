@@ -5,20 +5,24 @@
 
 ### Cursor(꼼꼼이)가 Muse 지시를 보는 법
 
-Muse/Slack 채팅은 이 Cursor 창에 자동으로 안 뜬다.  
-**GitHub 레포에 파일로 남기면** 여기서 본다.
+Muse/Slack 채팅은 이 Cursor 창에 **자동으로 안 붙는다.**  
+대신 레포 루트 **`MUSE-REQUEST.md`가 바뀌면** 이 세션의 감시 루프가 깨워서 **바로 실행**한다.
 
 | 파일 | 역할 |
 |------|------|
-| `MUSE-REQUEST.md` (레포 루트) | Muse → Cursor로 넘기는 **최신 요청 한 장** |
+| `MUSE-REQUEST.md` (레포 루트) | Muse → Cursor로 넘기는 **최신 요청 한 장** (이게 트리거) |
 | `MUSE-COMMANDS.md` | 사람이 Muse에게 줄 복붙 명령 |
+| `ops/watch-muse-request.ps1` | 90초마다 sha 감시 → 변경 시 에이전트 깨움 |
 
-Muse에게 이렇게 시키면 된다:
+Muse / Slack에 항상 이렇게:
 
 ```text
-@Muse 요청은 코드 수정 말고 later-proposal-proto 루트 MUSE-REQUEST.md 에만 짧게 적어 push해.
-제목 # 요청, 본문은 지시 3줄 이내.
+@Muse 코드 고치지 말고 later-proposal-proto 루트 MUSE-REQUEST.md 만 덮어써서 push해.
+첫 줄 # 요청, 본문 3줄 이내. 맨 아래에 시각 UTC 한 줄 넣어(감지가 잘 되게).
 ```
+
+이 Cursor 채팅이 켜져 있고 `watch-muse-request` 루프가 돌 때만 자동 실행된다.  
+채팅을 끄면 감시가 멈춘다 → 그때는 다시 열어 달라고 하거나 Automations로 옮긴다.
 
 ---
 
