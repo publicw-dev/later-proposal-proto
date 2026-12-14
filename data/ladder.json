@@ -37,9 +37,9 @@
       "needsDate": true,
       "dateLabel": "이 칸 기한",
       "link": {
-        "urlKey": "wiki_scuba",
+        "urlKey": "korea_travel",
         "disclaimer": "예약",
-        "label": "참고 정보 (외부·선택)"
+        "label": "여행 정보 참고 (외부·선택)"
       }
     },
     {
