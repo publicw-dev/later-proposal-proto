@@ -3,6 +3,23 @@
 회사 PC에 Cursor가 없어도, **GitHub + Slack에 연결된 Muse**로 수정·배포를 시킬 수 있다.  
 채널은 두 가지: **Slack에 @멘션** 하거나 **Muse/GitHub 채팅에 복붙**.
 
+### Cursor(꼼꼼이)가 Muse 지시를 보는 법
+
+Muse/Slack 채팅은 이 Cursor 창에 자동으로 안 뜬다.  
+**GitHub 레포에 파일로 남기면** 여기서 본다.
+
+| 파일 | 역할 |
+|------|------|
+| `MUSE-REQUEST.md` (레포 루트) | Muse → Cursor로 넘기는 **최신 요청 한 장** |
+| `MUSE-COMMANDS.md` | 사람이 Muse에게 줄 복붙 명령 |
+
+Muse에게 이렇게 시키면 된다:
+
+```text
+@Muse 요청은 코드 수정 말고 later-proposal-proto 루트 MUSE-REQUEST.md 에만 짧게 적어 push해.
+제목 # 요청, 본문은 지시 3줄 이내.
+```
+
 ---
 
 ## 0. 연결 대상 (먼저 확인)

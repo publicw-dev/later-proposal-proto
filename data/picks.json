@@ -1,18 +1,16 @@
 {
   "as_of": "2026-12-15",
   "min": 3,
-  "max": 8,
+  "max": 5,
   "groups": [
     {
       "id": "film",
-      "label": "영화·감독",
+      "label": "영화",
       "items": [
         { "kind": "director", "name": "봉준호" },
         { "kind": "director", "name": "이창동" },
         { "kind": "director", "name": "박찬욱" },
-        { "kind": "director", "name": "고레에다 히로카즈" },
-        { "kind": "director", "name": "웨스 앤더슨" },
-        { "kind": "director", "name": "크리스토퍼 놀란" }
+        { "kind": "director", "name": "놀란" }
       ]
     },
     {
@@ -22,29 +20,24 @@
         { "kind": "musician", "name": "아이유" },
         { "kind": "musician", "name": "콜트레인" },
         { "kind": "musician", "name": "바흐" },
-        { "kind": "musician", "name": "베토벤" },
-        { "kind": "musician", "name": "마일스 데이비스" },
-        { "kind": "musician", "name": "비틀즈" },
-        { "kind": "musician", "name": "라디오헤드" }
+        { "kind": "musician", "name": "비틀즈" }
       ]
     },
     {
       "id": "book",
-      "label": "글·작가",
+      "label": "글",
       "items": [
         { "kind": "writer", "name": "한강" },
         { "kind": "writer", "name": "김애란" },
-        { "kind": "writer", "name": "무라카미 하루키" },
-        { "kind": "writer", "name": "헤밍웨이" }
+        { "kind": "writer", "name": "무라카미" }
       ]
     },
     {
       "id": "art",
-      "label": "미술",
+      "label": "그림",
       "items": [
         { "kind": "painter", "name": "모네" },
-        { "kind": "painter", "name": "고흐" },
-        { "kind": "painter", "name": "이중섭" }
+        { "kind": "painter", "name": "고흐" }
       ]
     }
   ]

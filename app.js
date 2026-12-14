@@ -20,7 +20,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r25";
+const ASSET_V = "r26";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -179,17 +179,18 @@ function todayGems() {
     .sort((a, b) => b.s - a.s || a.g.id.localeCompare(b.g.id));
   if (!scored.length) return [];
 
-  const named = scored.filter((x) => x.hits.length);
+  // 취향이 있으면 intake(이름 적기)는 히어로 금지 — 고른 이름에 맞는 일만
+  const namedReal = scored.filter((x) => x.hits.length && !x.g.intake);
   const intake = scored.filter((x) => x.g.intake);
-  const feeding = scored.filter((x) => x.g.feedsTaste !== false);
+  const feeding = scored.filter((x) => x.g.feedsTaste !== false && !x.g.intake);
 
   let hero;
-  if (named.length) hero = named[0].g;
+  if (namedReal.length) hero = namedReal[0].g;
   else if (!tastes.length && intake.length) hero = intake[0].g;
   else if (feeding.length) hero = feeding[0].g;
-  else hero = scored[0].g;
+  else hero = scored.find((x) => !x.g.intake)?.g || scored[0].g;
 
-  const pool = feeding.length ? feeding : scored;
+  const pool = (feeding.length ? feeding : scored).filter((x) => !x.g.intake || !tastes.length);
   const alts = pool
     .filter((x) => x.g.id !== hero.id)
     .filter((x) => x.g.kind !== hero.kind)
@@ -334,7 +335,7 @@ function kindLabel(kind) {
 function renderOnboard() {
   const ob = catalog.onboard;
   const min = picksData?.min || 3;
-  const max = picksData?.max || 8;
+  const max = picksData?.max || 5;
   const selected = new Map();
   tasteList().forEach((t) => selected.set(pickKey(t.kind, t.name), { kind: t.kind, name: t.name }));
 
@@ -359,24 +360,24 @@ function renderOnboard() {
             .map((it) => {
               const k = pickKey(it.kind, it.name);
               const on = selected.has(k);
-              return `<button type="button" class="pick-chip ${on ? "is-on" : ""}" data-pick="${k}" aria-pressed="${on}">
-                <span class="pick-kind">${kindLabel(it.kind)}</span>${it.name}
-              </button>`;
+              return `<button type="button" class="pick-chip ${on ? "is-on" : ""}" data-pick="${k}" aria-pressed="${on}">${it.name}</button>`;
             })
             .join("")}
         </div>`
         )
         .join("")}
-      <p class="section-label">${ob.customLabel}</p>
-      <div class="stage-toggle" id="customKind">
-        ${Object.entries(catalog.taste.kinds)
-          .map(([id, label], i) => `<button type="button" data-ck="${id}" class="${i === 0 ? "is-on" : ""}">${label}</button>`)
-          .join("")}
-      </div>
-      <label class="date-lab">${ob.customLabel}
-        <input type="text" id="customName" maxlength="40" placeholder="${ob.customPlaceholder}" autocomplete="off" />
-      </label>
-      <button type="button" class="btn ghost block" id="customAdd">${ob.customAdd}</button>
+      <details class="simple-more">
+        <summary>${ob.customLabel}</summary>
+        <div class="stage-toggle" id="customKind">
+          ${Object.entries(catalog.taste.kinds)
+            .map(([id, label], i) => `<button type="button" data-ck="${id}" class="${i === 0 ? "is-on" : ""}">${label}</button>`)
+            .join("")}
+        </div>
+        <label class="date-lab">${ob.customLabel}
+          <input type="text" id="customName" maxlength="40" placeholder="${ob.customPlaceholder}" autocomplete="off" />
+        </label>
+        <button type="button" class="btn ghost block" id="customAdd">${ob.customAdd}</button>
+      </details>
       <p class="legal-line" id="onboardErr" ${ready ? "hidden" : ""}>${ob.need}</p>
     `;
     let dock = $("#onboardDock");
@@ -387,7 +388,7 @@ function renderOnboard() {
       $("#app").appendChild(dock);
     }
     dock.innerHTML = `
-      <div class="dock-meta"><span>${ob.count}</span><strong>${n} / ${min}~${max}</strong></div>
+      <div class="dock-meta"><span>${ob.count}</span><strong>${n} / ${min}</strong></div>
       <button type="button" class="btn primary block" id="onboardSave" ${ready ? "" : "disabled"}>${ob.save}</button>
     `;
     let customKind = "musician";
@@ -408,13 +409,16 @@ function renderOnboard() {
         paint();
       })
     );
-    $("#customAdd").onclick = () => {
-      const name = ($("#customName").value || "").trim();
-      if (!name) return;
-      if (selected.size >= max) return;
-      selected.set(pickKey(customKind, name), { kind: customKind, name });
-      paint();
-    };
+    const addBtn = $("#customAdd");
+    if (addBtn) {
+      addBtn.onclick = () => {
+        const name = ($("#customName").value || "").trim();
+        if (!name) return;
+        if (selected.size >= max) return;
+        selected.set(pickKey(customKind, name), { kind: customKind, name });
+        paint();
+      };
+    }
     $("#onboardSave").onclick = () => {
       if (selected.size < min) {
         $("#onboardErr").hidden = false;
