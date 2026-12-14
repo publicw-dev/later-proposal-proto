@@ -16,12 +16,15 @@ let pendingHref = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r8c";
+const ASSET_V = "r9";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
     return r.json();
   });
+function isLookOnly() {
+  return parseRoute().params.get("look") === "1";
+}
 const read = (k, fb) => {
   try {
     return JSON.parse(localStorage.getItem(k) || "null") ?? fb;
@@ -29,7 +32,10 @@ const read = (k, fb) => {
     return fb;
   }
 };
-const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const write = (k, v) => {
+  if (isLookOnly()) return;
+  localStorage.setItem(k, JSON.stringify(v));
+};
 const fmt = (s, map) =>
   Object.entries(map).reduce((acc, [key, val]) => acc.replaceAll(`{${key}}`, val), s);
 
@@ -40,6 +46,9 @@ function track(id, extra = {}) {
 }
 
 function profile() {
+  if (isLookOnly()) {
+    return { age: 55, gender: "unset", band: "a50", bandLabel: "50대", look: true };
+  }
   return read(K.profile, null);
 }
 function setProfile(p) {
@@ -127,6 +136,14 @@ function parseRoute() {
 }
 
 function go(h) {
+  if (isLookOnly()) {
+    const raw = (h || "#/").replace(/^#/, "") || "/";
+    const [path, qs] = raw.split("?");
+    const p = new URLSearchParams(qs || "");
+    p.set("look", "1");
+    if (!p.has("from")) p.set("from", "child");
+    h = `#${path}?${p.toString()}`;
+  }
   location.hash = h;
 }
 
@@ -198,9 +215,9 @@ function todayHint() {
 }
 
 function renderProfile() {
-  const cur = profile() || { age: 57, gender: "unset" };
+  const cur = profile();
   const pf = catalog.profile;
-  let age = Number(cur.age) || 57;
+  let age = cur && Number.isFinite(Number(cur.age)) ? Number(cur.age) : "";
   $("#eyebrow").textContent = catalog.shell.eyebrow;
   main().innerHTML = `
     <p class="headline">${pf.headline}</p>
@@ -219,22 +236,24 @@ function renderProfile() {
       ${Object.entries(pf.gender)
         .map(
           ([id, label]) =>
-            `<button type="button" data-g="${id}" class="${(cur.gender || "unset") === id ? "is-on" : ""}">${label}</button>`
+            `<button type="button" data-g="${id}" class="${((cur && cur.gender) || "unset") === id ? "is-on" : ""}">${label}</button>`
         )
         .join("")}
     </div>
     <button type="button" class="btn primary block" id="saveProfile">${pf.save}</button>
     <button type="button" class="btn ghost block" data-go="#/">${pf.cancel}</button>
   `;
-  let gender = cur.gender || "unset";
+  let gender = (cur && cur.gender) || "unset";
   const ageIn = $("#ageIn");
   const clamp = (n) => Math.min(catalog.rules.ageMax, Math.max(catalog.rules.ageMin, n));
   $("#ageDown").onclick = () => {
-    age = clamp(Number(ageIn.value || age) - 1);
+    const base = Number(ageIn.value);
+    age = clamp((Number.isFinite(base) ? base : 55) - 1);
     ageIn.value = age;
   };
   $("#ageUp").onclick = () => {
-    age = clamp(Number(ageIn.value || age) + 1);
+    const base = Number(ageIn.value);
+    age = clamp((Number.isFinite(base) ? base : 55) + 1);
     ageIn.value = age;
   };
   main().querySelectorAll("[data-g]").forEach((b) =>
@@ -265,7 +284,7 @@ function renderConsent() {
     <button type="button" class="btn ghost block" id="consentNo">${ladder.consentNo}</button>
   `;
   $("#consentYes").onclick = () => {
-    localStorage.setItem(K.consent, "1");
+    if (!isLookOnly()) localStorage.setItem(K.consent, "1");
     track("consent_yes");
     route();
   };
@@ -277,24 +296,25 @@ function renderConsent() {
 
 function renderHome() {
   const fromChild = parseRoute().params.get("from") === "child";
-  if (fromChild && localStorage.getItem(K.consent) !== "1") return renderConsent();
+  if (fromChild && !isLookOnly() && localStorage.getItem(K.consent) !== "1") return renderConsent();
   if (!profile()) return renderProfile();
 
   const p = profile();
   const cards = homeCards();
   const pr = ladderProgress();
-  const gLabel = catalog.profile.gender[p.gender] || catalog.profile.gender.unset;
-
-  $("#eyebrow").textContent = fromChild
-    ? "가족이 보내신 화면"
-    : `${p.bandLabel} · 만 ${p.age}세`;
+  $("#eyebrow").textContent = isLookOnly()
+    ? "미리 보기 · 저장되지 않아요"
+    : fromChild
+      ? "가족이 보내신 화면"
+      : `${p.bandLabel} · 만 ${p.age}세`;
 
   const hint = todayHint();
   main().innerHTML = `
     <p class="legal-line">${ladder.parentSub}</p>
     ${fromChild ? `<p class="banner">${ladder.fromChildBanner}</p>` : ""}
+    ${isLookOnly() ? `<p class="banner">같은 휴대폰 미리 보기입니다. 적어 보셔도 저장되지 않아요. 부모님 휴대폰에서 다시 열어 주세요.</p>` : ""}
     <p class="headline">${catalog.headlines[p.band]}</p>
-    <p class="legal-line">${gLabel} · <button type="button" class="linkish" data-go="#/profile">${catalog.home.changeProfile}</button></p>
+    <p class="legal-line"><button type="button" class="linkish" data-go="#/profile">${catalog.home.changeProfile}</button></p>
     ${
       hint
         ? `<section class="today-strip"><strong>${hint.title}</strong><p>${hint.body}</p>
@@ -611,16 +631,29 @@ function renderSend() {
     <p class="headline">${sc.title}</p>
     <p class="lead">${sc.lead}</p>
     <div class="share-sheet"><pre class="kakao">${msg}</pre></div>
+    <label class="check-list" style="margin:14px 0 4px">
+      <input type="checkbox" id="adultOk" />
+      <span>받는 분은 만 19세 이상입니다. 미성년자에게는 보내지 않습니다.</span>
+    </label>
+    <p class="legal-line" id="adultHint" hidden>위에 체크하신 뒤에 복사할 수 있어요.</p>
     <button type="button" class="btn primary block" id="copyMsg">${sc.copyMessage}</button>
     <button type="button" class="btn ghost block" id="copyUrl">${sc.copyLink}</button>
-    <button type="button" class="btn ghost block" data-go="#/?from=child">${sc.preview}</button>
+    <button type="button" class="btn ghost block" data-go="#/?from=child&look=1">${sc.preview}</button>
+    <p class="legal-line">미리 보기는 저장되지 않습니다. 부모님 휴대폰에서 여는 것과는 다릅니다.</p>
   `;
+  const needAdult = () => {
+    if ($("#adultOk").checked) return true;
+    $("#adultHint").hidden = false;
+    return false;
+  };
   $("#copyMsg").onclick = async () => {
+    if (!needAdult()) return;
     await navigator.clipboard.writeText(msg);
     track("send_copy", { kind: "message" });
     $("#copyMsg").textContent = sc.copiedMessage;
   };
   $("#copyUrl").onclick = async () => {
+    if (!needAdult()) return;
     await navigator.clipboard.writeText(url);
     track("send_copy", { kind: "url" });
     $("#copyUrl").textContent = sc.copiedLink;
