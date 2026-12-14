@@ -17,7 +17,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r19";
+const ASSET_V = "r20";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -25,7 +25,8 @@ const load = (p) =>
   });
 
 function isLookOnly() {
-  return parseRoute().params.get("look") === "1";
+  if (parseRoute().params.get("look") === "1") return true;
+  return new URLSearchParams(location.search).get("look") === "1";
 }
 
 const read = (k, fb) => {
@@ -75,7 +76,13 @@ function bandForAge(age) {
 }
 
 function tasteList() {
+  if (isLookOnly()) return [];
   return read(K.taste, []);
+}
+
+function doneMap() {
+  if (isLookOnly()) return {};
+  return read(K.doneGems, {});
 }
 
 function setTaste(list) {
@@ -110,7 +117,7 @@ function nameHitsGem(name, gem) {
 function scoreGem(gem, band) {
   if (!gem.ages.includes(band)) return -1;
   const tastes = tasteList();
-  const done = read(K.doneGems, {});
+  const done = doneMap();
   let s = gem.effort === "low" ? 1.1 : 0.8;
   if (gem.mode === "here") s += 0.3;
   if (done[gem.id] === todayKey()) s -= 5;
@@ -197,6 +204,10 @@ function parseRoute() {
   const [path, qs] = raw.split("?");
   const parts = path.split("/").filter(Boolean);
   const params = new URLSearchParams(qs || "");
+  const search = new URLSearchParams(location.search);
+  search.forEach((v, k) => {
+    if (!params.has(k)) params.set(k, v);
+  });
   if (parts[0] === "send") return { name: "send", params };
   if (parts[0] === "disclaimer") return { name: "disclaimer", params };
   if (parts[0] === "profile") return { name: "profile", params };
@@ -319,10 +330,7 @@ function renderWelcome() {
   );
   $("#welcomeSave").onclick = () => {
     const name = ($("#welcomeName").value || "").trim();
-    if (!name) {
-      $("#welcomeSave").textContent = catalog.taste.needName;
-      return;
-    }
+    if (!name) return finish(null, null);
     finish("other", name);
   };
   $("#welcomeSkip").onclick = () => finish(null, null);
@@ -375,19 +383,34 @@ function renderProfile() {
 function renderConsent() {
   $("#eyebrow").textContent = "열기 전에";
   main().innerHTML = `
-    <p class="headline">이 화면을 열까요?</p>
-    <p class="lead">내용은 이 기기에만 남습니다.</p>
+    <h2 class="headline">이 화면을 열까요?</h2>
+    <p class="lead">내용은 이 기기에만 남습니다. 열면 오늘 할 일이 바로 나옵니다.</p>
     <button type="button" class="btn primary block" id="consentYes">열기</button>
-    <button type="button" class="btn ghost block" id="consentNo">닫기</button>
+    <button type="button" class="btn ghost block" id="consentLook">저장 없이 미리 보기</button>
+    <button type="button" class="btn ghost block" id="consentNo">지금은 안 볼게요</button>
   `;
   $("#consentYes").onclick = () => {
     if (!isLookOnly()) localStorage.setItem(K.consent, "1");
+    ensureDefaultProfile();
     track("consent_yes");
-    route();
+    goHome();
+  };
+  $("#consentLook").onclick = () => {
+    track("consent_look");
+    location.hash = "#/?from=child&look=1";
   };
   $("#consentNo").onclick = () => {
     track("consent_no");
-    main().innerHTML = `<p class="headline">닫아 두었습니다.</p>`;
+    main().innerHTML = `
+      <h2 class="headline">닫아 두었습니다</h2>
+      <p class="lead">다시 보려면 아래를 누르시면 됩니다.</p>
+      <button type="button" class="btn primary block" id="consentRetry">다시 열기</button>
+      <button type="button" class="btn ghost block" id="consentLook2">저장 없이 미리 보기</button>
+    `;
+    $("#consentRetry").onclick = () => renderConsent();
+    $("#consentLook2").onclick = () => {
+      location.hash = "#/?from=child&look=1";
+    };
   };
 }
 
@@ -398,7 +421,7 @@ function renderHome() {
 
   const tastes = tasteList();
   const picks = todayGems();
-  const done = read(K.doneGems, {});
+  const done = doneMap();
   const doneToday = picks.filter((g) => done[g.id] === todayKey());
 
   $("#eyebrow").textContent = isLookOnly()
@@ -559,13 +582,17 @@ function renderGem(id) {
   if (!g) return go("#/");
   const hits = matchedNames(g);
   const meta = [g.place, g.minutes ? `${g.minutes}분` : ""].filter(Boolean).join(" · ");
-  const done = read(K.doneGems, {});
+  const done = doneMap();
   const isDone = done[g.id] === todayKey();
-  const stepsDone = read(K.step, {});
+  const stepsDone = isLookOnly() ? {} : read(K.step, {});
   const doneSet = new Set(stepsDone[stepKey(id)] || []);
-  const reflects = read(K.reflect, {});
+  const reflects = isLookOnly() ? {} : read(K.reflect, {});
   const savedReflect = reflects[stepKey(id)] || "";
   const hasExternal = g.urlKey && allowlist.urls[g.urlKey];
+  const doneBlock = isDone
+    ? `<p class="toast-ok">${catalog.gem.killEmpty}</p>
+       <button type="button" class="btn ghost block" id="undoGem">${catalog.gem.undo}</button>`
+    : `<button type="button" class="btn primary block" id="doneGem">${catalog.gem.done}</button>`;
 
   $("#eyebrow").textContent = g.kind;
   main().innerHTML = `
@@ -585,6 +612,8 @@ function renderGem(id) {
       <p>${g.whyBest}</p>
       ${hits.length ? `<p class="match">${hits.join(" · ")}</p>` : ""}
     </section>
+
+    ${doneBlock}
 
     ${
       g.timer
@@ -620,13 +649,6 @@ function renderGem(id) {
             </label>
           </section>`
         : ""
-    }
-
-    ${
-      isDone
-        ? `<p class="toast-ok">${catalog.gem.killEmpty}</p>
-           <button type="button" class="btn ghost block" id="undoGem">${catalog.gem.undo}</button>`
-        : `<button type="button" class="btn primary block" id="doneGem">${catalog.gem.done}</button>`
     }
 
     ${
