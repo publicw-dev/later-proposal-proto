@@ -1,0 +1,62 @@
+{
+  "as_of": "2026-12-14",
+  "season": "2026-겨울",
+  "product": "후반전 · 여행 준비 4칸",
+  "parentHeadline": "미뤄 둔 여행, 다음 칸만 남깁니다.",
+  "parentSub": "사망일·살날 없음 · 진료 처방 아님 · 예약·결제는 외부",
+  "steps": [
+    {
+      "id": "s1",
+      "title": "같이 가고 싶은 말",
+      "body": "한 줄이면 됩니다. 예: 봄에 바다 쪽 하루",
+      "kind": "note",
+      "needsDate": true,
+      "dateLabel": "가고 싶은 달 (대략)"
+    },
+    {
+      "id": "s2",
+      "title": "몸 준비 (습관)",
+      "body": "처방 아님. 이번 주 걷기·스트레칭만 체크합니다.",
+      "kind": "checks",
+      "checks": [
+        { "id": "s2a", "label": "걷기 20분 (이번 주 중 1회)" },
+        { "id": "s2b", "label": "어깨·목 스트레칭 5분" }
+      ],
+      "link": {
+        "urlKey": "yt_stretch",
+        "disclaimer": "운동",
+        "label": "스트레칭 참고 (외부·선택)"
+      }
+    },
+    {
+      "id": "s3",
+      "title": "준비물 · 서류 · 자격",
+      "body": "필요한 것의 이름과 기한만. 합격·발급 보장 아님.",
+      "kind": "note",
+      "needsDate": true,
+      "dateLabel": "이 칸 기한",
+      "link": {
+        "urlKey": "wiki_scuba",
+        "disclaimer": "예약",
+        "label": "참고 정보 (외부·선택)"
+      }
+    },
+    {
+      "id": "s4",
+      "title": "예약 검색",
+      "body": "앞 칸을 채운 뒤에만 엽니다. 이 앱은 계약 당사자가 아닙니다.",
+      "kind": "booking",
+      "unlockAfter": ["s1", "s2", "s3"],
+      "link": {
+        "urlKey": "google_travel",
+        "disclaimer": "예약",
+        "label": "항공·숙소 검색 (외부)"
+      }
+    }
+  ],
+  "sendCard": {
+    "title": "자녀용 · 카톡에 붙여넣기",
+    "message": "엄마/아빠, 여행 얘기만 하고 미룬 거 있어서 준비 칸 네 개만 남겨 봤어. 가입 없이 열려. 사망일 같은 거 없고, 예약은 직접 하는 외부 링크야.\n\n{{URL}}",
+    "watchout": "감시·대신 예약·대신 결제 문구 넣지 마세요."
+  }
+}

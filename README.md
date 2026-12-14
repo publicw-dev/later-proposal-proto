@@ -1,7 +1,13 @@
-# later-proposal — 후반전 제안형 프로토타입
+# later-proposal — 후반전 R1
 
-한 줄 메모(`later-helm`)가 **아닙니다.**  
-제안 카드 3장 + 여행 실행 사다리 + 외부 딥링크(고지 후) + 유입 이벤트.
+**여행 준비 4칸만.** 삶 포털(A–F)·단계 토글 없음.
+
+| 화면 | 용도 |
+|------|------|
+| `#/` | 부모용 사다리 |
+| `#/?from=child` | 자녀가 보낸 진입 |
+| `#/send` | 자녀용 카톡 문장·링크 복사 |
+| `#/disclaimer` | 고지 |
 
 ## 로컬
 
@@ -9,17 +15,12 @@
 npx --yes serve . -p 5174
 ```
 
-브라우저: http://127.0.0.1:5174
-
 ## 외부
 
-GitHub Pages 미러: 저장소 `docs/later-proposal/`  
-URL 예: `https://publicw-dev.github.io/ai-agent-team-biz/later-proposal/`
+https://publicw-dev.github.io/later-proposal-proto/
 
-## 저장
+## R1 규칙
 
-localStorage 키: `lp_stage`, `lp_progress`, `lp_notes`, `lp_events`, `lp_seen`
-
-## 금지
-
-사망일·살날 UI, 진단·처방 카피, 앱내 결제·예약 완료 상태.
+- 칸4(예약 검색)는 1–3 완료 전 잠금
+- 몸 준비 = 습관 체크 (처방 문구 금지)
+- 가입 벽 없음

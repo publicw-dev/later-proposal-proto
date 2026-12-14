@@ -241,6 +241,65 @@ html, body {
   padding-top: 10px;
 }
 
+.top-actions { display: flex; gap: 6px; }
+.lock {
+  margin: 8px 0 0;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+.check-list {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.check-list label {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  cursor: pointer;
+  color: var(--ink);
+}
+.date-lab {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.date-lab input {
+  font: inherit;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(0,0,0,0.25);
+  color: var(--ink);
+  padding: 10px;
+}
+.kakao {
+  white-space: pre-wrap;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  margin: 0;
+  color: var(--ink);
+}
+.bullets {
+  color: var(--muted);
+  line-height: 1.65;
+  padding-left: 1.1rem;
+}
+.lead { color: var(--muted); line-height: 1.5; }
+.step h2 {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  font-family: var(--font-display);
+}
+.step .kicker {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin: 0 0 4px;
+}
+
 .dlg {
   border: 1px solid var(--line);
   border-radius: 16px;
