@@ -17,7 +17,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r18";
+const ASSET_V = "r19";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -778,11 +778,25 @@ function renderSend() {
 }
 
 function renderDisclaimer() {
-  $("#eyebrow").textContent = catalog.notice.title;
+  const n = catalog.notice;
+  const mail =
+    "mailto:publicw@gmail.com?subject=" +
+    encodeURIComponent("[당일권] 수정 요청") +
+    "&body=" +
+    encodeURIComponent(
+      "고치고 싶은 화면/문장:\n\n기대하는 결과:\n\n기기(휴대폰/PC)와 브라우저:\n"
+    );
+  $("#eyebrow").textContent = n.title;
   main().innerHTML = `
-    <h2 class="headline">${catalog.notice.title}</h2>
-    <ul class="bullets">${catalog.notice.items.map((x) => `<li>${x}</li>`).join("")}</ul>
-    <p class="legal-line">${catalog.notice.footer}</p>
+    <h2 class="headline">${n.title}</h2>
+    <ul class="bullets">${n.items.map((x) => `<li>${x}</li>`).join("")}</ul>
+    <p class="legal-line">${n.footer}</p>
+    <section class="panel" style="margin-top:20px">
+      <p class="panel-label">${n.feedbackTitle}</p>
+      <p>${n.feedbackLead}</p>
+      <p class="legal-line" style="margin-top:10px">${n.feedbackHint}</p>
+      <a class="btn primary block" href="${mail}" style="text-align:center;text-decoration:none;margin-top:12px;line-height:var(--touch)">${n.feedbackMail}</a>
+    </section>
     <button type="button" class="btn ghost block" data-go="#/">오늘 할 일로</button>
   `;
   bindGoes();
