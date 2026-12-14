@@ -164,7 +164,58 @@ data/catalog.json 중심으로 한국어만 고쳐라.
 
 ---
 
-## 3. Muse에게 시키지 말 것
+## 3. 「쓰기 권한이 막혀 있다」일 때 (사람만 할 수 있음)
+
+Muse가 말한 그대로인 경우가 많다. **코드 문제가 아니라 GitHub App 설치 범위**다.  
+앱 이름: **Meta Muse AI** (`https://github.com/apps/meta-muse-ai`)
+
+### 3-1. 레포를 Muse 설치에 넣기 (가장 흔함)
+
+1. 브라우저에서 연다: https://github.com/settings/installations  
+   (조직 계정이면 `publicw-dev` 조직 → Settings → GitHub Apps)
+2. **Meta Muse AI** → **Configure**
+3. **Repository access**
+   - `All repositories` 이거나
+   - `Only select repositories`면 **`later-proposal-proto`를 반드시 추가**
+4. **Permissions**에서 최소:
+   - Contents: **Read and write**
+   - Pull requests: **Read and write** (PR로 올리는 경우)
+   - Metadata: Read
+5. **Save**
+
+저장 직후 Slack에서:
+
+```text
+@Muse later-proposal-proto 쓰기 테스트: MUSE-WRITE-TEST.md 하나 추가하는 PR 만들어. main 직접 push는 실패해도 PR이면 OK. 링크만 이 스레드에.
+```
+
+### 3-2. 그래도 막히면
+
+| 증상 | 할 일 |
+|------|--------|
+| 레포 검색 0건 / 404 | 위 3-1에서 레포 미선택. 다시 Configure |
+| Contents가 Read only | Configure → Permissions → Contents를 Read and write로 올리고 승인 |
+| `main`에 직접 push 거부 | Muse에게 **브랜치+PR**만 시키면 됨. Pages는 PR 머지 후 갱신 |
+| branch protection | `later-proposal-proto` Settings → Branches. 규칙이 있으면 Muse는 PR, 사람이 머지 |
+| Slack만 연결·GitHub 미연결 | Muse 설정에서 GitHub 커넥터 다시 Connect |
+
+### 3-3. Muse가 쓸 수 있는 현실적인 배포 루프
+
+1. Slack `@Muse` → 브랜치에 커밋 + **PR 생성**  
+2. 사람(또는 폰 GitHub)이 **Merge**  
+3. Pages 반영 확인: `https://publicw-dev.github.io/later-proposal-proto/?v=rN`
+
+`git push` / `gh` CLI는 Muse 쪽에서 안 되거나 금지인 경우가 많다. **공식 GitHub 커넥터(파일 커밋·PR)** 기준으로 지시할 것.
+
+Slack에 이렇게 말해 두면 됨:
+
+```text
+@Muse 앞으로는 main에 직접 push하지 말고 feat/dangil-* 브랜치 + PR로만 올려. 머지는 내가 한다. PR URL을 이 스레드에 남겨.
+```
+
+---
+
+## 4. Muse에게 시키지 말 것
 
 - `main` force-push
 - 비밀키·토큰을 채팅/커밋에 넣기
@@ -173,17 +224,19 @@ data/catalog.json 중심으로 한국어만 고쳐라.
 
 ---
 
-## 4. 직접 확인할 URL
+## 5. 직접 확인할 URL
 
 | 용도 | URL |
 |------|-----|
 | 최신 (캐시 무시) | `https://publicw-dev.github.io/later-proposal-proto/?v=r25` |
 | 미리보기(저장 안 됨) | `https://publicw-dev.github.io/later-proposal-proto/?v=r25&look=1&from=child` |
 | 온보딩 강제 | 시크릿 창으로 열기 (localStorage 비움) |
+| Muse GitHub App 설정 | https://github.com/settings/installations |
+| Meta Muse AI 앱 | https://github.com/apps/meta-muse-ai |
 
 ---
 
-## 5. 한 줄 초미니 명령 (급할 때)
+## 6. 한 줄 초미니 명령 (급할 때)
 
 채팅/메일:
 
