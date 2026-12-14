@@ -64,12 +64,12 @@ html, body {
 }
 
 .brand {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: clamp(1.75rem, 7vw, 2.05rem);
-  line-height: 1.1;
-  letter-spacing: -0.04em;
+  font-weight: 600;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
   color: var(--ink);
 }
 
@@ -223,12 +223,73 @@ html, body {
 .card:hover { transform: translateY(-1px); border-color: var(--line-strong); }
 .card:active { transform: none; }
 .card.is-done { opacity: 0.72; }
+.cards { gap: 0; }
 .card-hero {
-  border-color: var(--ink);
+  border: 1.5px solid var(--ink);
   background: linear-gradient(165deg, #fffcf8 0%, #f3efe8 100%);
-  padding: 22px 20px 16px;
+  padding: 26px 22px 20px;
+  border-radius: 18px;
+  margin-bottom: 8px;
 }
-.card-hero h3 { font-size: 1.28rem; }
+.card-hero h3 {
+  margin: 8px 0 12px;
+  font-size: clamp(1.7rem, 7vw, 2rem);
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+}
+.card-hero > p {
+  margin: 0;
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.card-hero .why-inline {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.card-hero .cta-row {
+  margin-top: 18px;
+  padding-top: 0;
+  border-top: 0;
+  justify-content: flex-start;
+}
+.card-alt {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 14px 2px;
+  font: inherit;
+  cursor: pointer;
+  color: var(--ink);
+}
+.card-alt:hover { transform: none; border-color: var(--line); }
+.card-alt .alt-kind {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  min-width: 2.5em;
+}
+.card-alt .alt-title {
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
 .card h3 {
   margin: 0 0 6px;
   font-size: 1.12rem;
@@ -265,7 +326,7 @@ html, body {
 }
 .meta.big { font-size: 13px; margin: 0 0 12px; }
 .card .match, .match {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   font-size: 12px;
   font-weight: 650;
   color: var(--mark);
@@ -282,6 +343,7 @@ html, body {
   color: var(--ink);
 }
 .cta-quiet { color: var(--muted); font-weight: 500; }
+.hint.after, .taste-chips.after { margin-top: 18px; }
 
 .badge {
   display: inline-flex;

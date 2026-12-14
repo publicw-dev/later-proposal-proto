@@ -17,7 +17,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r16";
+const ASSET_V = "r17";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -97,46 +97,53 @@ function norm(s) {
     .replace(/\s+/g, "");
 }
 
+function nameHitsGem(name, gem) {
+  const n = norm(name);
+  if (!n || n.length < 2) return false;
+  if (norm(gem.title).includes(n)) return true;
+  return (gem.tags || []).some((tag) => {
+    const tg = norm(tag);
+    return tg === n || (n.length >= 2 && tg.includes(n)) || (tg.length >= 2 && n.includes(tg));
+  });
+}
+
 function scoreGem(gem, band) {
   if (!gem.ages.includes(band)) return -1;
   const tastes = tasteList();
   const done = read(K.doneGems, {});
-  let s = gem.effort === "low" ? 1.2 : 1;
-  if (gem.mode === "here") s += 0.4;
-  if (done[gem.id] === todayKey()) s -= 4;
+  let s = gem.effort === "low" ? 1.1 : 0.8;
+  if (gem.mode === "here") s += 0.3;
+  if (done[gem.id] === todayKey()) s -= 5;
 
   if (!tastes.length) {
-    return s + (gem.effort === "low" ? 1.2 : 0.4);
+    return s + (gem.effort === "low" ? 0.8 : 0.2);
   }
 
+  let nameHit = false;
   for (const t of tastes) {
-    const name = norm(t.name);
-    if (!name) continue;
-    if (norm(gem.title).includes(name) || (gem.tags || []).some((tag) => norm(tag).includes(name) || name.includes(norm(tag)))) {
-      s += 8;
+    if (nameHitsGem(t.name, gem)) {
+      s += 20;
+      nameHit = true;
     }
     const kindMap = {
       musician: ["재즈", "클래식", "음악", "뮤지션", "앨범", "팝", "힙합", "인디"],
-      painter: ["화가", "그림", "미술", "인상파", "현대미술", "빛", "전시"],
+      painter: ["화가", "그림", "미술", "인상파", "현대미술", "빛"],
       director: ["감독", "영화", "한국영화"],
-      writer: ["작가", "문학", "소설", "시", "글"],
+      writer: ["작가", "문학", "소설", "시", "글", "한강"],
       other: [],
     };
     for (const tip of kindMap[t.kind] || []) {
-      if ((gem.tags || []).some((tag) => tag.includes(tip))) s += 1.4;
+      if ((gem.tags || []).some((tag) => norm(tag) === norm(tip))) s += 1.2;
     }
   }
+  if (nameHit) s += 2;
   return s;
 }
 
 function matchedNames(gem) {
   const hits = [];
   for (const t of tasteList()) {
-    const name = norm(t.name);
-    if (!name) continue;
-    if (norm(gem.title).includes(name) || (gem.tags || []).some((tag) => norm(tag).includes(name) || name.includes(norm(tag)))) {
-      hits.push(t.name);
-    }
+    if (nameHitsGem(t.name, gem)) hits.push(t.name);
   }
   return [...new Set(hits)];
 }
@@ -145,33 +152,44 @@ function todayGems() {
   const p = profile();
   if (!p || !gems) return [];
   const scored = gems.items
-    .map((g) => ({ g, s: scoreGem(g, p.band) }))
+    .map((g) => ({ g, s: scoreGem(g, p.band), hits: matchedNames(g) }))
     .filter((x) => x.s >= 0)
     .sort((a, b) => b.s - a.s || a.g.id.localeCompare(b.g.id));
-  const strong = scored.filter((x) => x.s >= 6);
-  const pool = (strong.length >= 2 ? strong : scored).slice(0, 12);
-  if (!pool.length) return [];
-  const rot = Math.abs(daySeed() + Number(p.age || 0) + tasteList().length * 3) % pool.length;
-  const rotated = pool.slice(rot).concat(pool.slice(0, rot));
-  const out = [];
-  const kinds = new Set();
-  for (const x of rotated) {
-    if (out.length >= 3) break;
-    if (kinds.has(x.g.kind) && out.length < 2) continue;
-    out.push(x.g);
-    kinds.add(x.g.kind);
+  if (!scored.length) return [];
+
+  const named = scored.filter((x) => x.hits.length);
+  const heroPool = named.length ? named : scored;
+  const hero = heroPool[0].g;
+
+  const alts = scored
+    .filter((x) => x.g.id !== hero.id)
+    .filter((x) => x.g.kind !== hero.kind)
+    .slice(0, 2)
+    .map((x) => x.g);
+
+  if (alts.length < 2) {
+    for (const x of scored) {
+      if (alts.length >= 2) break;
+      if (x.g.id === hero.id || alts.includes(x.g)) continue;
+      alts.push(x.g);
+    }
   }
-  while (out.length < Math.min(3, rotated.length)) {
-    const next = rotated.find((x) => !out.includes(x.g));
-    if (!next) break;
-    out.push(next.g);
-  }
-  return out;
+  return [hero, ...alts.slice(0, 2)];
 }
 
 function todayLabel() {
   const d = new Date();
-  return `${d.getMonth() + 1}.${d.getDate()}`;
+  const w = "일월화수목금토"[d.getDay()];
+  return `${d.getMonth() + 1}월 ${d.getDate()}일 ${w}요일`;
+}
+
+function goHome() {
+  const target = isLookOnly() ? "#/?look=1&from=child" : "#/";
+  if ((location.hash || "#/") === target || location.hash === "" || location.hash === "#") {
+    route();
+    return;
+  }
+  go(target);
 }
 
 function parseRoute() {
@@ -200,7 +218,14 @@ function go(h) {
     if (!p.has("from")) p.set("from", "child");
     h = `#${path}?${p.toString()}`;
   }
-  location.hash = h;
+  const next = h.startsWith("#") ? h : `#${h}`;
+  const cur = location.hash || "#/";
+  if (cur === next || (cur === "#" && next === "#/")) {
+    if (location.hash !== next) location.hash = next;
+    route();
+    return;
+  }
+  location.hash = next;
 }
 
 function bindGoes() {
@@ -288,7 +313,7 @@ function renderProfile() {
     const band = catalog.bands.find((b) => b.id === bandId);
     const age = Math.round((band.min + Math.min(band.max, band.min + 9)) / 2);
     setProfile({ age, band: band.id, bandLabel: band.label });
-    go("#/");
+    goHome();
   };
   bindGoes();
 }
@@ -327,45 +352,56 @@ function renderHome() {
     ? "미리보기 · 저장 안 됨"
     : fromChild
       ? "공유로 열림"
-      : `${todayLabel()} · ${p.bandLabel}`;
+      : todayLabel();
 
-  const tasteLine = tastes.length
-    ? `<div class="taste-chips">${tastes
+  const hero = picks[0];
+  const alts = picks.slice(1);
+  const heroHits = hero ? matchedNames(hero) : [];
+  const heroDone = hero && done[hero.id] === todayKey();
+  const heroMeta = hero
+    ? [hero.kind, hero.place, hero.minutes ? `${hero.minutes}분` : ""].filter(Boolean).join(" · ")
+    : "";
+
+  const tasteAfter = tastes.length
+    ? `<div class="taste-chips after">${tastes
         .slice(0, 5)
         .map((t) => `<span class="taste-chip">${t.name}</span>`)
-        .join("")}${tastes.length > 5 ? `<span class="taste-chip">+${tastes.length - 5}</span>` : ""}</div>`
-    : `<p class="hint">${catalog.home.emptyTaste} <button type="button" class="linkish" data-go="#/taste">남기기</button></p>`;
+        .join("")}${tastes.length > 5 ? `<span class="taste-chip">+${tastes.length - 5}</span>` : ""}</div>
+       <p class="hint">${catalog.home.withTaste}</p>`
+    : `<p class="hint after">${catalog.home.emptyTaste} <button type="button" class="linkish" data-go="#/taste">이름 하나 남기기</button></p>`;
 
   main().innerHTML = `
-    <p class="date-line">${todayLabel()}</p>
-    <h2 class="headline">${catalog.home.kicker}</h2>
     ${isLookOnly() ? `<p class="banner">미리보기입니다. 저장되지 않습니다.</p>` : ""}
-    ${doneToday.length ? `<p class="toast-ok">${catalog.home.doneToday} · ${doneToday.map((g) => g.title).join(" · ")}</p>` : ""}
-    ${tasteLine}
+    ${doneToday.length ? `<p class="toast-ok">${catalog.home.doneToday}</p>` : ""}
     <div class="cards">
-      ${picks
-        .map((g, i) => {
-          const hits = matchedNames(g);
-          const isDone = done[g.id] === todayKey();
-          const meta = [g.place, g.minutes ? `${g.minutes}분` : ""].filter(Boolean).join(" · ");
-          return `
-        <button type="button" class="card ${i === 0 ? "card-hero" : ""} ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">
+      ${
+        hero
+          ? `<button type="button" class="card card-hero ${heroDone ? "is-done" : ""}" data-go="#/gem/${hero.id}">
           <div class="card-top">
-            <p class="kicker">${g.kind}</p>
-            ${modeBadge(g)}
+            <p class="kicker">${heroMeta}</p>
+            ${modeBadge(hero)}
           </div>
-          <h3>${g.title}</h3>
-          <p>${g.oneLiner}</p>
-          ${meta ? `<p class="meta">${meta}</p>` : ""}
-          ${hits.length ? `<p class="match">${hits.join(" · ")}</p>` : ""}
-          <div class="cta-row"><span>${isDone ? "다시 보기" : catalog.home.open}</span><span class="cta-quiet">${catalog.home.why}</span></div>
-        </button>`;
+          <h3>${hero.title}</h3>
+          <p>${hero.oneLiner}</p>
+          ${heroHits.length ? `<p class="match">${heroHits.join(" · ")}</p>` : ""}
+          ${hero.whyBest ? `<p class="why-inline">${hero.whyBest}</p>` : ""}
+          <div class="cta-row"><span>${heroDone ? "다시 보기" : catalog.home.open}</span></div>
+        </button>`
+          : `<p class="banner">오늘은 맞는 표가 없습니다.</p>`
+      }
+      ${alts
+        .map((g) => {
+          const isDone = done[g.id] === todayKey();
+          return `<button type="button" class="card card-alt ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">
+            <span class="alt-kind">${g.kind}</span>
+            <span class="alt-title">${g.title}</span>
+          </button>`;
         })
         .join("")}
     </div>
+    ${tasteAfter}
     <div class="nav-row">
-      <button type="button" class="btn primary" data-go="#/taste">${catalog.home.toTaste}</button>
-      <button type="button" class="btn ghost" data-go="#/profile">${catalog.home.toProfile}</button>
+      <button type="button" class="btn ghost" data-go="#/taste">${catalog.home.toTaste}</button>
     </div>
   `;
   bindGoes();
@@ -384,12 +420,12 @@ function renderTaste() {
   const tf = catalog.taste;
   const list = tasteList();
   const suggestions = [
+    { kind: "writer", name: "한강" },
     { kind: "painter", name: "모네" },
     { kind: "musician", name: "콜트레인" },
     { kind: "director", name: "봉준호" },
     { kind: "musician", name: "바흐" },
     { kind: "director", name: "이창동" },
-    { kind: "writer", name: "한강" },
     { kind: "musician", name: "마일스" },
   ];
   $("#eyebrow").textContent = catalog.shell.taste;
