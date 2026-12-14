@@ -1,7 +1,7 @@
 # Muse로 밖에서 당일권 고치는 법
 
-회사 PC에 Cursor가 없어도, **GitHub에 연결된 Muse**로 수정·배포를 시킬 수 있다.  
-아래를 **그대로 복사해서 Muse에 붙여 넣으면** 된다.
+회사 PC에 Cursor가 없어도, **GitHub + Slack에 연결된 Muse**로 수정·배포를 시킬 수 있다.  
+채널은 두 가지: **Slack에 @멘션** 하거나 **Muse/GitHub 채팅에 복붙**.
 
 ---
 
@@ -13,13 +13,20 @@
 | 라이브 (Pages) | `https://publicw-dev.github.io/later-proposal-proto/` |
 | 기획 정본 (모노레포에 있음) | `ai-agent-team-biz` → `plan/meetings/20261215-DANGILGWON-MASTER.md` |
 | 피드백 메일 | `publicw@gmail.com` · 제목 `[당일권]` |
+| Slack | Muse 앱이 워크스페이스에 연결됨 → **채널에서 `@Muse` (또는 설치된 봇 이름)** |
 
 Muse에 **어느 레포를 붙였는지**에 따라 명령이 달라진다.
 
 - **A. Pages 레포만 연결** (`later-proposal-proto`) → 화면 코드는 여기 루트 (`index.html`, `app.js`, `styles.css`, `data/`)
 - **B. 모노레포 연결** (`ai-agent-team-biz`) → 소스는 `prototypes/later-proposal/`, 배포는 `.tmp-proto-deploy`에 복사 후 `later-proposal-proto`로 push
 
-회사에서는 보통 **A**만 연결해도 된다.
+회사에서는 보통 **A + Slack**이면 충분하다.
+
+### 지시 채널 우선순위 (회사)
+
+1. **Slack** — 가장 빠름. 스레드에 요청 → Muse가 GitHub에 커밋/푸시 → 같은 스레드에 URL 보고  
+2. GitHub / Muse 채팅 — 긴 머리말·대량 수정  
+3. 메일 `publicw@gmail.com` — Cursor/Slack 둘 다 막힐 때
 
 ---
 
@@ -93,7 +100,52 @@ data/catalog.json 중심으로 한국어만 고쳐라.
 고치고 rN 배포. 고치기 전/후 URL과 재현 결과만 짧게 보고.
 ```
 
-### 2-5. 메일로만 지시할 때 (Muse가 메일/이슈를 읽을 수 있으면)
+### 2-5. Slack으로 지시할 때 (권장 · 회사)
+
+**방법**
+
+1. Muse가 들어 있는 채널(또는 DM)을 연다.  
+2. `@Muse`(실제 앱 표시 이름)를 멘션한다.  
+3. **한 메시지 = 요청 하나.** 이어서는 같은 **스레드**에만 달는다.  
+4. 끝나면 스레드에 `?v=rN` URL + 뭐가 바뀌었는지 보고하라고 못 박는다.
+
+**첫 메시지 (복붙 · 멘션만 고치기)**
+
+```text
+@Muse
+[당일권] 작업 요청
+
+레포: publicw-dev/later-proposal-proto (Pages main)
+라이브: https://publicw-dev.github.io/later-proposal-proto/
+정본: 취향 여러 개 고르기 → 짜잔(맞춤 하나) → 앱 안 실행. 마지막 말만 패치 금지.
+
+요청: [여기 한 가지만 — 예: 짜잔에서 봉준호 골랐는데 intake가 나오면 매칭 고쳐라]
+
+규칙: cream/테라코타 UI 금지 · needAccess 유지 · 했어요→취향 저장 · ASSET_V rN 올리고 push
+보고: 이 스레드에 라이브 URL(?v=rN) + 변경 파일 + 확인 방법. 가능하면 publicw@gmail.com 에도 [당일권] 요약.
+```
+
+**이어서 (같은 스레드)**
+
+```text
+@Muse 위 요청만. 새 기능 제안하지 말고 고쳐서 URL 남겨.
+```
+
+**상태 확인**
+
+```text
+@Muse 지금 라이브 ?v= 몇이고, 온보딩→짜잔 플로우 살아 있는지 확인해. 코드 수정 없이 보고만.
+```
+
+**긴급 한 줄**
+
+```text
+@Muse [당일권] later-proposal-proto: [요청]. 취향→짜잔→오늘하나 지켜. rN 배포 후 이 스레드+메일 보고.
+```
+
+봇 이름이 `Muse`가 아니면 `@` 뒤만 워크스페이스에 맞게 바꾼다.
+
+### 2-6. 메일로만 지시할 때
 
 제목:
 
@@ -133,6 +185,14 @@ data/catalog.json 중심으로 한국어만 고쳐라.
 
 ## 5. 한 줄 초미니 명령 (급할 때)
 
+채팅/메일:
+
 ```text
 당일권 later-proposal-proto: 정본(취향→짜잔→오늘 하나) 지켜서 [요청]. cream UI 금지. rN 배포 후 URL+증적. publicw@gmail.com 보고.
+```
+
+Slack:
+
+```text
+@Muse [당일권] later-proposal-proto: [요청]. 취향→짜잔→오늘하나. rN 배포 후 이 스레드에 URL.
 ```
