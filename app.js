@@ -16,7 +16,7 @@ let pendingHref = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r9";
+const ASSET_V = "r9b";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -631,10 +631,9 @@ function renderSend() {
     <p class="headline">${sc.title}</p>
     <p class="lead">${sc.lead}</p>
     <div class="share-sheet"><pre class="kakao">${msg}</pre></div>
-    <label class="check-list" style="margin:14px 0 4px">
-      <input type="checkbox" id="adultOk" />
-      <span>받는 분은 만 19세 이상입니다. 미성년자에게는 보내지 않습니다.</span>
-    </label>
+    <div class="check-list" style="margin:14px 0 4px">
+      <label><input type="checkbox" id="adultOk" /> 받는 분은 만 19세 이상입니다. 미성년자에게는 보내지 않습니다.</label>
+    </div>
     <p class="legal-line" id="adultHint" hidden>위에 체크하신 뒤에 복사할 수 있어요.</p>
     <button type="button" class="btn primary block" id="copyMsg">${sc.copyMessage}</button>
     <button type="button" class="btn ghost block" id="copyUrl">${sc.copyLink}</button>
