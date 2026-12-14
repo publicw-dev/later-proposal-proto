@@ -64,6 +64,17 @@ function homeCards() {
   }));
 }
 
+function cardStarted(cardId) {
+  const done = doneMap();
+  const notes = notesMap();
+  const checks = checksMap();
+  if (cardId === "B") return !!(checks.b1a || checks.b1b || done.b1);
+  if (cardId === "C") return !!(checks.c1a || checks.c1b || done.c1);
+  if (cardId === "D") return !!(notes.d1 || notes.d2 || done.d1 || done.d2);
+  if (cardId === "E") return !!(notes.e1 || done.e1 || done.e2);
+  return false;
+}
+
 function doneMap() {
   return read(K.done, {});
 }
@@ -292,15 +303,17 @@ function renderHome() {
     <div class="cards">
       ${cards
         .map((c) => {
-          const extra = c.opensLadder
+          const status = c.opensLadder
             ? pr.n
               ? fmt(catalog.home.travelExtra, { n: String(pr.n) })
               : catalog.home.travelExtraNone
-            : c.cta;
+            : cardStarted(c.id)
+              ? catalog.home.cardStarted
+              : catalog.home.cardFresh;
           return `<button type="button" class="card" data-go="${c.opensLadder ? "#/ladder" : `#/card/${c.id}`}">
             <h2>${c.title}</h2>
             <p>${c.oneLiner}</p>
-            <div class="cta-row"><span>${c.cta}</span><span>${extra}</span></div>
+            <div class="cta-row"><span>${c.cta}</span><span>${status}</span></div>
           </button>`;
         })
         .join("")}

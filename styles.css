@@ -3,8 +3,8 @@
   --bg-deep: #e3e9ec;
   --paper: #fbfcfd;
   --ink: #1c2430;
-  --muted: #5b6570;
-  --line: #cfd6dc;
+  --muted: #4a5560;
+  --line: #c5ced6;
   --accent: #1f6f66;
   --accent-soft: #d8ebe7;
   --accent-ink: #0f3f3a;
@@ -221,7 +221,7 @@ html, body {
 
 .stage-toggle {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   margin: 10px 0 16px;
 }
