@@ -117,6 +117,7 @@ function renderHome() {
 
   main().innerHTML = `
     <p class="legal-line">${ladder.parentSub}</p>
+    ${fromChild ? `<p class="banner">${ladder.fromChildBanner}</p>` : ""}
     <p class="headline">${ladder.parentHeadline}</p>
     <div class="preview">
       <h3>진행 ${pr.n}/${pr.total}</h3>

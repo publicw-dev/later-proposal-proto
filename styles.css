@@ -242,6 +242,16 @@ html, body {
 }
 
 .top-actions { display: flex; gap: 6px; }
+.banner {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(125,186,138,0.35);
+  background: rgba(125,186,138,0.1);
+  color: var(--ink);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
 .lock {
   margin: 8px 0 0;
   color: var(--accent);
