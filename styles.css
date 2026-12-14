@@ -136,13 +136,12 @@ html, body {
   justify-content: flex-end;
   gap: 6px;
   max-width: 52%;
+  flex-shrink: 0;
 }
 .top-actions .chip {
   padding: 0 12px;
   font-size: 13px;
 }
-
-.top-actions { display: flex; gap: 8px; flex-shrink: 0; }
 
 .chip, .btn {
   font: inherit;
