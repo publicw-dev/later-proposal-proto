@@ -16,7 +16,7 @@ let pendingHref = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r9b";
+const ASSET_V = "r10";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -187,10 +187,10 @@ function bindGoes() {
 
 function greetLine() {
   const h = new Date().getHours();
-  if (h < 11) return "좋은 아침입니다.";
-  if (h < 17) return "안녕하세요.";
-  if (h < 21) return "수고 많으셨어요.";
-  return "오늘도 천천히 보시면 됩니다.";
+  if (h < 11) return "아침에 살맛 나는 일";
+  if (h < 17) return "지금 살맛 나는 일";
+  if (h < 21) return "저녁에 살맛 나는 일";
+  return "오늘을 천천히 마무리하며";
 }
 
 function todayHint() {
@@ -200,8 +200,8 @@ function todayHint() {
   const pr = ladderProgress();
   if (pr.n > 0 && pr.n < pr.total) {
     return {
-      title: "이어서 하시면 좋아요",
-      body: `여행·나들이 준비가 ${pr.n}단계까지 되어 있어요. 다음 순서만 보시면 됩니다.`,
+      title: "여행 준비, 이어서",
+      body: `${pr.n}단계까지 되어 있어요. 다음 순서만 보시면 됩니다.`,
       go: "#/ladder",
     };
   }

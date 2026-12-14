@@ -1,17 +1,11 @@
-# later-proposal — 후반전 R5
+# 살맛 (live prototype)
 
-**나이(필수) + 성별(선택)** → 맞춤 제안 카드 3장.  
-중년/장년/초노 토글 없음. 기대여명 계산 없음.
+오늘 즐길 일과 여행 준비를 가볍게 도와주는 화면입니다.
 
-| 화면 | 용도 |
-|------|------|
-| `#/profile` | 나이·성별 |
-| `#/` | 맞춤 제안 홈 |
-| `#/card/B` 등 | 영역 실행 |
-| `#/ladder` | 여행 사다리 4칸 |
-| `#/send` | 자녀용 카톡 (부모는 본인 나이 입력) |
-| `#/?from=child` | 동의 게이트 후 진입 |
+- 브랜드: **살맛**
+- 공개 URL: https://publicw-dev.github.io/later-proposal-proto/?v=r10
+- 나이·선택 성별 → 카드 3장 + 여행 준비 4단계
+- 자녀→부모 카톡 전달면 (`#/send`)
+- 데이터는 브라우저에만 저장
 
-## 외부
-
-https://publicw-dev.github.io/later-proposal-proto/
+`later-helm`(옛 이름)은 폐기 초안입니다. 이 폴더를 쓰세요.
