@@ -156,18 +156,52 @@ function bindGoes() {
   );
 }
 
+function greetLine() {
+  const h = new Date().getHours();
+  if (h < 11) return "좋은 아침입니다.";
+  if (h < 17) return "안녕하세요.";
+  if (h < 21) return "수고 많으셨어요.";
+  return "오늘도 천천히 보시면 됩니다.";
+}
+
+function todayHint() {
+  const p = profile();
+  if (!p) return null;
+  const cards = homeCards();
+  const pr = ladderProgress();
+  if (pr.n > 0 && pr.n < pr.total) {
+    return {
+      title: "이어서 하시면 좋아요",
+      body: `여행·나들이 준비가 ${pr.n}단계까지 되어 있어요. 다음 순서만 보시면 됩니다.`,
+      go: "#/ladder",
+    };
+  }
+  const first = cards[0];
+  if (!first) return null;
+  return {
+    title: greetLine(),
+    body: first.oneLiner,
+    go: first.opensLadder ? "#/ladder" : `#/card/${first.id}`,
+  };
+}
+
 function renderProfile() {
-  const cur = profile() || { age: "", gender: "unset" };
+  const cur = profile() || { age: 57, gender: "unset" };
   const pf = catalog.profile;
+  let age = Number(cur.age) || 57;
   $("#eyebrow").textContent = catalog.shell.eyebrow;
   main().innerHTML = `
     <p class="headline">${pf.headline}</p>
     <p class="banner">${pf.notice}</p>
     <label class="date-lab">${pf.ageLabel}
-      <input type="number" id="ageIn" min="${catalog.rules.ageMin}" max="${catalog.rules.ageMax}" value="${cur.age || ""}" placeholder="${pf.agePlaceholder}" />
+      <div class="age-row">
+        <button type="button" id="ageDown" aria-label="나이 줄이기">−</button>
+        <input type="number" id="ageIn" min="${catalog.rules.ageMin}" max="${catalog.rules.ageMax}" value="${age}" placeholder="${pf.agePlaceholder}" />
+        <button type="button" id="ageUp" aria-label="나이 늘리기">+</button>
+      </div>
     </label>
     <p class="legal-line">${pf.ageHelp}</p>
-    <p class="kicker" style="margin-top:14px">${pf.genderKicker}</p>
+    <p class="kicker" style="margin-top:14px;font-weight:700;color:var(--muted)">${pf.genderKicker}</p>
     <p class="legal-line">${pf.genderHelp}</p>
     <div class="stage-toggle" id="genderToggle">
       ${Object.entries(pf.gender)
@@ -181,6 +215,16 @@ function renderProfile() {
     <button type="button" class="btn ghost block" data-go="#/">${pf.cancel}</button>
   `;
   let gender = cur.gender || "unset";
+  const ageIn = $("#ageIn");
+  const clamp = (n) => Math.min(catalog.rules.ageMax, Math.max(catalog.rules.ageMin, n));
+  $("#ageDown").onclick = () => {
+    age = clamp(Number(ageIn.value || age) - 1);
+    ageIn.value = age;
+  };
+  $("#ageUp").onclick = () => {
+    age = clamp(Number(ageIn.value || age) + 1);
+    ageIn.value = age;
+  };
   main().querySelectorAll("[data-g]").forEach((b) =>
     b.addEventListener("click", () => {
       gender = b.dataset.g;
@@ -188,7 +232,7 @@ function renderProfile() {
     })
   );
   $("#saveProfile").onclick = () => {
-    const age = Number($("#ageIn").value);
+    age = Number(ageIn.value);
     if (!Number.isFinite(age) || age < catalog.rules.ageMin || age > catalog.rules.ageMax) {
       $("#saveProfile").textContent = pf.ageError;
       return;
@@ -233,11 +277,18 @@ function renderHome() {
     ? "가족이 보내신 화면"
     : `${p.bandLabel} · 만 ${p.age}세`;
 
+  const hint = todayHint();
   main().innerHTML = `
     <p class="legal-line">${ladder.parentSub}</p>
     ${fromChild ? `<p class="banner">${ladder.fromChildBanner}</p>` : ""}
     <p class="headline">${catalog.headlines[p.band]}</p>
     <p class="legal-line">${gLabel} · <button type="button" class="linkish" data-go="#/profile">${catalog.home.changeProfile}</button></p>
+    ${
+      hint
+        ? `<section class="today-strip"><strong>${hint.title}</strong><p>${hint.body}</p>
+           <button type="button" class="btn primary block" data-go="${hint.go}" style="margin-top:10px">이어서 보기</button></section>`
+        : ""
+    }
     <div class="cards">
       ${cards
         .map((c) => {
