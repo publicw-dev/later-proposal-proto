@@ -3,74 +3,85 @@
   "shell": {
     "brand": "당일권",
     "eyebrow": "My Life as a Day Pass",
-    "send": "나누기",
+    "send": "보내기",
     "notice": "안내",
     "taste": "취향"
   },
   "rules": {
-    "ageMin": 35,
+    "ageMin": 18,
     "ageMax": 100
   },
   "bands": [
-    { "id": "a40", "min": 35, "max": 49, "label": "40대 전후" },
+    { "id": "a20", "min": 18, "max": 29, "label": "20대" },
+    { "id": "a30", "min": 30, "max": 39, "label": "30대" },
+    { "id": "a40", "min": 40, "max": 49, "label": "40대" },
     { "id": "a50", "min": 50, "max": 59, "label": "50대" },
     { "id": "a60", "min": 60, "max": 69, "label": "60대" },
-    { "id": "a70", "min": 70, "max": 79, "label": "70대" },
-    { "id": "a80", "min": 80, "max": 100, "label": "80대 이상" }
+    { "id": "a70", "min": 70, "max": 100, "label": "70+" }
   ],
   "profile": {
-    "headline": "나이만 알려 주시면, 오늘 표를 골라 드려요",
-    "notice": "나이는 추천 폭을 맞출 때만 씁니다.",
-    "ageLabel": "만 나이",
-    "agePlaceholder": "예: 57",
-    "ageHelp": "35세에서 100세까지입니다.",
-    "ageError": "35세에서 100세 사이로 적어 주세요",
-    "save": "오늘의 당일권 보기",
+    "headline": "대략 어디에 가까운가요",
+    "notice": "세대를 맞출 때만 씁니다. 정확한 나이는 필요 없습니다.",
+    "ageLabel": "세대",
+    "agePlaceholder": "",
+    "ageHelp": "나중에 바꿀 수 있습니다.",
+    "ageError": "세대를 하나 골라 주세요",
+    "save": "오늘의 표 보기",
     "cancel": "돌아가기"
   },
   "home": {
-    "kicker": "오늘, 이 한 장만",
-    "emptyTaste": "이름을 하나 남겨 두시면, 내일부터는 더 맞는 표가 나옵니다.",
-    "withTaste": "적어 두신 취향을 보고, 오늘 쓸 만한 것만 골랐어요.",
-    "toTaste": "취향 메모",
-    "toProfile": "나이",
-    "why": "왜 이것만",
-    "open": "열어보기",
-    "fresh": "다른 엄선 보기"
+    "kicker": "오늘, 이 한 장",
+    "emptyTaste": "취향을 남기면 표가 더 날카로워집니다.",
+    "withTaste": "남겨 둔 이름을 보고 골랐습니다.",
+    "toTaste": "취향",
+    "toProfile": "세대",
+    "why": "왜 이것",
+    "open": "들어가기",
+    "fresh": "다른 표",
+    "doneToday": "오늘은 이걸로 끝냈습니다",
+    "here": "여기서",
+    "out": "나가서"
   },
   "taste": {
-    "headline": "좋아하는 이름을 남겨 두세요",
-    "lead": "생각날 때만 적으면 됩니다. 우리는 그 이름을 보고 오늘 표를 고릅니다. 카톡·전화 대행은 하지 않습니다.",
-    "kindLabel": "어떤 분인가요",
+    "headline": "좋아하는 이름",
+    "lead": "가끔만 적어도 됩니다. 그 이름으로 오늘의 표를 고릅니다.",
+    "kindLabel": "종류",
     "kinds": {
-      "musician": "뮤지션",
-      "painter": "화가",
-      "director": "감독",
-      "writer": "작가",
-      "other": "그 밖의 취향"
+      "musician": "음악",
+      "painter": "미술",
+      "director": "영화",
+      "writer": "글",
+      "other": "기타"
     },
     "nameLabel": "이름",
-    "namePlaceholder": "예: 모네, 콜트레인, 봉준호",
-    "save": "메모해 두기",
-    "needName": "이름을 한 줄만 적어 주세요",
-    "listTitle": "적어 두신 취향",
-    "empty": "아직 없습니다. 생각날 때 하나만 적어두셔도 충분합니다.",
-    "remove": "지우기",
-    "back": "오늘 표로"
+    "namePlaceholder": "예: 모네, 콜트레인, 봉준호, 한강",
+    "save": "남기기",
+    "needName": "이름을 적어 주세요",
+    "listTitle": "남겨 둔 것",
+    "empty": "비어 있어도 오늘은 표를 줍니다.",
+    "remove": "삭제",
+    "back": "오늘로"
   },
   "gem": {
-    "back": "오늘 표로",
-    "matched": "이런 취향을 보고 골랐어요",
-    "general": "오늘은 이 한 장이 제일 쓸 만합니다",
-    "done": "이걸로 충분해요"
+    "back": "오늘로",
+    "matched": "이 취향을 보고",
+    "general": "오늘 이 한 장",
+    "start": "이 자리에서 시작",
+    "done": "오늘 표 끝",
+    "undo": "다시 열기",
+    "externalHint": "예약·티켓·스트리밍만 밖으로",
+    "external": "밖에 필요할 때만",
+    "steps": "진행",
+    "reflect": "남길 말",
+    "killEmpty": "오늘은 이걸로 충분합니다. 내일 표는 자정 뒤에 바뀝니다."
   },
   "notice": {
-    "title": "알아 두실 점",
+    "title": "안내",
     "items": [
-      "추천은 취향 메모와 나이를 참고한 엄선안입니다. 병원·투자·법률 상담이 아닙니다.",
-      "적으신 내용은 이 기기에만 남습니다.",
-      "예약·관람·결제는 다른 사이트에서 하세요."
+      "당일권은 취향과 세대를 참고한 하루 엄선입니다. 의료·투자·법률 상담이 아닙니다.",
+      "메모는 이 기기에만 남습니다.",
+      "대부분은 앱 안에서 끝납니다. 예약·결제·스트리밍만 바깥으로 갑니다."
     ],
-    "footer": "이 안내는 법률 상담이 아닙니다."
+    "footer": "법률 상담이 아닙니다."
   }
 }

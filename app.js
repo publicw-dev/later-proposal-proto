@@ -5,17 +5,19 @@ const K = {
   profile: "lp5_profile",
   taste: "lp5_taste",
   doneGems: "lp5_done_gems",
+  reflect: "lp5_reflect",
+  step: "lp5_step",
 };
 
 let allowlist = null;
 let catalog = null;
 let gems = null;
 let pendingHref = null;
-let pendingDisc = null;
+let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r15";
+const ASSET_V = "r16";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -47,9 +49,20 @@ function track(id, extra = {}) {
 
 function profile() {
   if (isLookOnly()) {
-    return { age: 55, band: "a50", bandLabel: "50대", look: true };
+    return { age: 34, band: "a30", bandLabel: "30대", look: true };
   }
-  return read(K.profile, null);
+  const p = read(K.profile, null);
+  if (!p) return null;
+  if (p.band === "a80" || (p.age >= 70 && p.band === "a70" && p.bandLabel === "80대 이상")) {
+    p.band = "a70";
+    p.bandLabel = "70+";
+  }
+  if (!catalog?.bands?.some((b) => b.id === p.band) && Number.isFinite(p.age)) {
+    const b = bandForAge(p.age);
+    p.band = b.id;
+    p.bandLabel = b.label;
+  }
+  return p;
 }
 
 function setProfile(p) {
@@ -74,11 +87,8 @@ function daySeed() {
   return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 }
 
-function tasteBlob() {
-  return tasteList()
-    .map((t) => `${t.kind} ${t.name}`)
-    .join(" ")
-    .toLowerCase();
+function todayKey() {
+  return new Date().toISOString().slice(0, 10);
 }
 
 function norm(s) {
@@ -91,12 +101,12 @@ function scoreGem(gem, band) {
   if (!gem.ages.includes(band)) return -1;
   const tastes = tasteList();
   const done = read(K.doneGems, {});
-  const today = new Date().toISOString().slice(0, 10);
   let s = gem.effort === "low" ? 1.2 : 1;
-  if (done[gem.id] === today) s -= 3;
+  if (gem.mode === "here") s += 0.4;
+  if (done[gem.id] === todayKey()) s -= 4;
 
   if (!tastes.length) {
-    return s + (gem.effort === "low" ? 1 : 0.3);
+    return s + (gem.effort === "low" ? 1.2 : 0.4);
   }
 
   for (const t of tastes) {
@@ -106,16 +116,14 @@ function scoreGem(gem, band) {
       s += 8;
     }
     const kindMap = {
-      musician: ["재즈", "클래식", "민요", "음악", "뮤지션"],
-      painter: ["화가", "그림", "미술", "인상파", "현대미술", "빛"],
-      director: ["감독", "영화", "상영", "한국영화"],
-      writer: ["작가", "문학", "소설", "시"],
+      musician: ["재즈", "클래식", "음악", "뮤지션", "앨범", "팝", "힙합", "인디"],
+      painter: ["화가", "그림", "미술", "인상파", "현대미술", "빛", "전시"],
+      director: ["감독", "영화", "한국영화"],
+      writer: ["작가", "문학", "소설", "시", "글"],
       other: [],
     };
     for (const tip of kindMap[t.kind] || []) {
-      if ((gem.tags || []).some((tag) => tag.includes(tip)) || gem.kind === "듣기" && tip === "음악") {
-        s += 1.5;
-      }
+      if ((gem.tags || []).some((tag) => tag.includes(tip))) s += 1.4;
     }
   }
   return s;
@@ -141,7 +149,7 @@ function todayGems() {
     .filter((x) => x.s >= 0)
     .sort((a, b) => b.s - a.s || a.g.id.localeCompare(b.g.id));
   const strong = scored.filter((x) => x.s >= 6);
-  const pool = (strong.length >= 2 ? strong : scored).slice(0, 10);
+  const pool = (strong.length >= 2 ? strong : scored).slice(0, 12);
   if (!pool.length) return [];
   const rot = Math.abs(daySeed() + Number(p.age || 0) + tasteList().length * 3) % pool.length;
   const rotated = pool.slice(rot).concat(pool.slice(0, rot));
@@ -163,7 +171,7 @@ function todayGems() {
 
 function todayLabel() {
   const d = new Date();
-  return `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  return `${d.getMonth() + 1}.${d.getDate()}`;
 }
 
 function parseRoute() {
@@ -180,6 +188,10 @@ function parseRoute() {
 }
 
 function go(h) {
+  if (timerHandle) {
+    clearInterval(timerHandle);
+    timerHandle = null;
+  }
   if (isLookOnly()) {
     const raw = (h || "#/").replace(/^#/, "") || "/";
     const [path, qs] = raw.split("?");
@@ -204,7 +216,6 @@ function bindDlg() {
       window.open(pendingHref, "_blank", "noopener,noreferrer");
     }
     pendingHref = null;
-    pendingDisc = null;
   });
 }
 
@@ -212,12 +223,8 @@ function openLink(urlKey) {
   const u = allowlist.urls[urlKey];
   if (!u) return;
   pendingHref = u.href;
-  const disc =
-    allowlist.disclaimers["문화"] ||
-    allowlist.disclaimers["예약"] ||
-    allowlist.note;
   $("#dlgTitle").textContent = allowlist.dialog.title;
-  $("#dlgText").textContent = disc;
+  $("#dlgText").textContent = allowlist.disclaimers["문화"] || allowlist.note;
   $("#dlgOk").textContent = allowlist.dialog.ok;
   $("#dlgCancel").textContent = allowlist.dialog.cancel;
   $("#dlg").showModal();
@@ -237,43 +244,50 @@ function baseUrl() {
   return `${location.origin}${location.pathname.replace(/index\.html$/, "")}`;
 }
 
+function modeBadge(g) {
+  const label = g.mode === "out" ? catalog.home.out : catalog.home.here;
+  return `<span class="badge ${g.mode === "out" ? "badge-out" : "badge-here"}">${label}</span>`;
+}
+
 function renderProfile() {
   const cur = profile();
   const pf = catalog.profile;
-  let age = cur && Number.isFinite(Number(cur.age)) ? Number(cur.age) : "";
+  const selected = cur && !cur.look ? cur.band : "";
   $("#eyebrow").textContent = catalog.shell.eyebrow;
   main().innerHTML = `
     <p class="headline">${pf.headline}</p>
-    <p class="banner">${pf.notice}</p>
-    <label class="date-lab">${pf.ageLabel}
-      <div class="age-row">
-        <button type="button" id="ageDown" aria-label="나이 줄이기">−</button>
-        <input type="number" id="ageIn" min="${catalog.rules.ageMin}" max="${catalog.rules.ageMax}" value="${age}" placeholder="${pf.agePlaceholder}" />
-        <button type="button" id="ageUp" aria-label="나이 늘리기">+</button>
-      </div>
-    </label>
+    <p class="lead">${pf.notice}</p>
+    <div class="band-grid" id="bandGrid" role="listbox" aria-label="${pf.ageLabel}">
+      ${catalog.bands
+        .map(
+          (b) =>
+            `<button type="button" role="option" class="band-chip ${selected === b.id ? "is-on" : ""}" data-band="${b.id}" aria-selected="${selected === b.id}">${b.label}</button>`
+        )
+        .join("")}
+    </div>
     <p class="legal-line">${pf.ageHelp}</p>
     <button type="button" class="btn primary block" id="saveProfile">${pf.save}</button>
     ${cur && !cur.look ? `<button type="button" class="btn ghost block" data-go="#/">${pf.cancel}</button>` : ""}
   `;
-  const ageIn = $("#ageIn");
-  const clamp = (n) => Math.min(catalog.rules.ageMax, Math.max(catalog.rules.ageMin, n));
-  $("#ageDown").onclick = () => {
-    const base = Number(ageIn.value);
-    ageIn.value = clamp((Number.isFinite(base) ? base : 55) - 1);
-  };
-  $("#ageUp").onclick = () => {
-    const base = Number(ageIn.value);
-    ageIn.value = clamp((Number.isFinite(base) ? base : 55) + 1);
-  };
+  let bandId = selected;
+  main().querySelectorAll("[data-band]").forEach((b) =>
+    b.addEventListener("click", () => {
+      bandId = b.dataset.band;
+      main().querySelectorAll("[data-band]").forEach((x) => {
+        const on = x.dataset.band === bandId;
+        x.classList.toggle("is-on", on);
+        x.setAttribute("aria-selected", on ? "true" : "false");
+      });
+    })
+  );
   $("#saveProfile").onclick = () => {
-    const n = Number(ageIn.value);
-    if (!Number.isFinite(n) || n < catalog.rules.ageMin || n > catalog.rules.ageMax) {
+    if (!bandId) {
       $("#saveProfile").textContent = pf.ageError;
       return;
     }
-    const band = bandForAge(n);
-    setProfile({ age: n, band: band.id, bandLabel: band.label });
+    const band = catalog.bands.find((b) => b.id === bandId);
+    const age = Math.round((band.min + Math.min(band.max, band.min + 9)) / 2);
+    setProfile({ age, band: band.id, bandLabel: band.label });
     go("#/");
   };
   bindGoes();
@@ -282,10 +296,10 @@ function renderProfile() {
 function renderConsent() {
   $("#eyebrow").textContent = "열기 전에";
   main().innerHTML = `
-    <p class="headline">이 화면을 열어 볼까요?</p>
-    <p class="banner">${ladderConsent()}</p>
-    <button type="button" class="btn primary block" id="consentYes">열어 볼게요</button>
-    <button type="button" class="btn ghost block" id="consentNo">지금은 안 볼게요</button>
+    <p class="headline">이 화면을 열까요?</p>
+    <p class="lead">내용은 이 기기에만 남습니다.</p>
+    <button type="button" class="btn primary block" id="consentYes">열기</button>
+    <button type="button" class="btn ghost block" id="consentNo">닫기</button>
   `;
   $("#consentYes").onclick = () => {
     if (!isLookOnly()) localStorage.setItem(K.consent, "1");
@@ -298,10 +312,6 @@ function renderConsent() {
   };
 }
 
-function ladderConsent() {
-  return "이 화면은 여신 분의 기기에만 적힙니다. 열어 보시면 오늘 엄선부터 볼 수 있어요.";
-}
-
 function renderHome() {
   const fromChild = parseRoute().params.get("from") === "child";
   if (fromChild && !isLookOnly() && localStorage.getItem(K.consent) !== "1") return renderConsent();
@@ -310,38 +320,45 @@ function renderHome() {
   const p = profile();
   const tastes = tasteList();
   const picks = todayGems();
+  const done = read(K.doneGems, {});
+  const doneToday = picks.filter((g) => done[g.id] === todayKey());
+
   $("#eyebrow").textContent = isLookOnly()
-    ? "미리 보기 · 저장되지 않아요"
+    ? "미리보기 · 저장 안 됨"
     : fromChild
-      ? "가족이 보내신 화면"
+      ? "공유로 열림"
       : `${todayLabel()} · ${p.bandLabel}`;
 
   const tasteLine = tastes.length
     ? `<div class="taste-chips">${tastes
-        .slice(0, 6)
+        .slice(0, 5)
         .map((t) => `<span class="taste-chip">${t.name}</span>`)
-        .join("")}${tastes.length > 6 ? `<span class="taste-chip">+${tastes.length - 6}</span>` : ""}</div>
-       <p class="legal-line">${catalog.home.withTaste}</p>`
-    : `<p class="banner soft">${catalog.home.emptyTaste}<br/><button type="button" class="linkish" data-go="#/taste">좋아하는 이름 하나 남기기</button></p>`;
+        .join("")}${tastes.length > 5 ? `<span class="taste-chip">+${tastes.length - 5}</span>` : ""}</div>`
+    : `<p class="hint">${catalog.home.emptyTaste} <button type="button" class="linkish" data-go="#/taste">남기기</button></p>`;
 
   main().innerHTML = `
-    <p class="date-line">${todayLabel()}의 표</p>
-    <p class="headline">${catalog.home.kicker}</p>
-    ${isLookOnly() ? `<p class="banner">미리 보기입니다. 적어 보셔도 저장되지 않아요.</p>` : ""}
+    <p class="date-line">${todayLabel()}</p>
+    <h2 class="headline">${catalog.home.kicker}</h2>
+    ${isLookOnly() ? `<p class="banner">미리보기입니다. 저장되지 않습니다.</p>` : ""}
+    ${doneToday.length ? `<p class="toast-ok">${catalog.home.doneToday} · ${doneToday.map((g) => g.title).join(" · ")}</p>` : ""}
     ${tasteLine}
     <div class="cards">
       ${picks
         .map((g, i) => {
           const hits = matchedNames(g);
-          const meta = [g.place, g.minutes ? `약 ${g.minutes}분` : ""].filter(Boolean).join(" · ");
+          const isDone = done[g.id] === todayKey();
+          const meta = [g.place, g.minutes ? `${g.minutes}분` : ""].filter(Boolean).join(" · ");
           return `
-        <button type="button" class="card ${i === 0 ? "card-hero" : ""}" data-go="#/gem/${g.id}">
-          <p class="kicker">${g.kind}${i === 0 ? " · 오늘의 표" : ""}</p>
-          <h2>${g.title}</h2>
+        <button type="button" class="card ${i === 0 ? "card-hero" : ""} ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">
+          <div class="card-top">
+            <p class="kicker">${g.kind}</p>
+            ${modeBadge(g)}
+          </div>
+          <h3>${g.title}</h3>
           <p>${g.oneLiner}</p>
           ${meta ? `<p class="meta">${meta}</p>` : ""}
-          ${hits.length ? `<p class="match">취향: ${hits.join(", ")}</p>` : ""}
-          <div class="cta-row"><span>${catalog.home.open}</span><span>${catalog.home.why}</span></div>
+          ${hits.length ? `<p class="match">${hits.join(" · ")}</p>` : ""}
+          <div class="cta-row"><span>${isDone ? "다시 보기" : catalog.home.open}</span><span class="cta-quiet">${catalog.home.why}</span></div>
         </button>`;
         })
         .join("")}
@@ -372,38 +389,37 @@ function renderTaste() {
     { kind: "director", name: "봉준호" },
     { kind: "musician", name: "바흐" },
     { kind: "director", name: "이창동" },
-    { kind: "writer", name: "시" },
+    { kind: "writer", name: "한강" },
+    { kind: "musician", name: "마일스" },
   ];
   $("#eyebrow").textContent = catalog.shell.taste;
   main().innerHTML = `
-    <p class="headline">${tf.headline}</p>
+    <h2 class="headline">${tf.headline}</h2>
     <p class="lead">${tf.lead}</p>
-    <p class="kicker" style="font-weight:700;color:var(--muted)">빠른 메모</p>
     <div class="taste-chips suggest">
       ${suggestions.map((s) => `<button type="button" class="taste-chip btnish" data-quick="${s.kind}|${s.name}">${s.name}</button>`).join("")}
     </div>
-    <p class="kicker" style="margin-top:18px;font-weight:700;color:var(--muted)">${tf.kindLabel}</p>
+    <p class="section-label">${tf.kindLabel}</p>
     <div class="stage-toggle" id="kindToggle">
       ${Object.entries(tf.kinds)
         .map(([id, label], i) => `<button type="button" data-k="${id}" class="${i === 0 ? "is-on" : ""}">${label}</button>`)
         .join("")}
     </div>
     <label class="date-lab">${tf.nameLabel}
-      <input type="text" id="tasteName" placeholder="${tf.namePlaceholder}" maxlength="40" />
+      <input type="text" id="tasteName" placeholder="${tf.namePlaceholder}" maxlength="40" autocomplete="off" />
     </label>
     <button type="button" class="btn primary block" id="saveTaste">${tf.save}</button>
-    <p class="headline" style="margin-top:28px;font-size:1.2rem">${tf.listTitle}</p>
+    <p class="section-label" style="margin-top:28px">${tf.listTitle}</p>
     ${
       list.length
-        ? `<div class="cards">${list
+        ? `<ul class="taste-list">${list
             .map(
-              (t) => `<div class="step">
-              <p class="kicker">${tf.kinds[t.kind] || t.kind}</p>
-              <h2>${t.name}</h2>
-              <button type="button" class="btn ghost block" data-del="${t.id}">${tf.remove}</button>
-            </div>`
+              (t) => `<li>
+              <div><span class="kicker">${tf.kinds[t.kind] || t.kind}</span><strong>${t.name}</strong></div>
+              <button type="button" class="text-btn" data-del="${t.id}">${tf.remove}</button>
+            </li>`
             )
-            .join("")}</div>`
+            .join("")}</ul>`
         : `<p class="legal-line">${tf.empty}</p>`
     }
     <button type="button" class="btn ghost block" data-go="#/">${tf.back}</button>
@@ -440,66 +456,203 @@ function renderTaste() {
   bindGoes();
 }
 
+function stepKey(id) {
+  return `${id}:${todayKey()}`;
+}
+
 function renderGem(id) {
   const g = gems.items.find((x) => x.id === id);
   if (!g) return go("#/");
   const hits = matchedNames(g);
-  const meta = [g.place, g.minutes ? `약 ${g.minutes}분` : ""].filter(Boolean).join(" · ");
+  const meta = [g.place, g.minutes ? `${g.minutes}분` : ""].filter(Boolean).join(" · ");
+  const done = read(K.doneGems, {});
+  const isDone = done[g.id] === todayKey();
+  const stepsDone = read(K.step, {});
+  const doneSet = new Set(stepsDone[stepKey(id)] || []);
+  const reflects = read(K.reflect, {});
+  const savedReflect = reflects[stepKey(id)] || "";
+  const hasExternal = g.urlKey && allowlist.urls[g.urlKey];
+
   $("#eyebrow").textContent = g.kind;
   main().innerHTML = `
-    <button type="button" class="btn ghost" data-go="#/">${catalog.gem.back}</button>
-    <p class="headline" style="margin-top:12px">${g.title}</p>
-    <p class="lead">${g.oneLiner}</p>
-    ${meta ? `<p class="meta big">${meta}</p>` : ""}
-    <section class="today-strip">
-      <strong>${hits.length ? catalog.gem.matched : catalog.gem.general}</strong>
+    <button type="button" class="text-btn back" data-go="#/">← ${catalog.gem.back}</button>
+    <div class="gem-head">
+      <div class="card-top">
+        <p class="kicker">${g.kind}</p>
+        ${modeBadge(g)}
+      </div>
+      <h2 class="headline gem-title">${g.title}</h2>
+      <p class="lead">${g.oneLiner}</p>
+      ${meta ? `<p class="meta">${meta}</p>` : ""}
+    </div>
+
+    <section class="panel">
+      <p class="panel-label">${hits.length ? catalog.gem.matched : catalog.gem.general}</p>
       <p>${g.whyBest}</p>
-      ${hits.length ? `<p class="match" style="margin-top:10px">${hits.join(" · ")}</p>` : ""}
+      ${hits.length ? `<p class="match">${hits.join(" · ")}</p>` : ""}
     </section>
+
     ${
-      g.urlKey && allowlist.urls[g.urlKey]
-        ? `<button type="button" class="btn primary block" id="openGem">${allowlist.urls[g.urlKey].label}</button>`
+      g.timer
+        ? `<section class="timer-box" id="timerBox">
+            <p class="panel-label">타이머 ${g.timer}분</p>
+            <p class="timer-display" id="timerDisp">${String(g.timer).padStart(2, "0")}:00</p>
+            <button type="button" class="btn primary block" id="timerStart">시작</button>
+          </section>`
         : ""
     }
-    <button type="button" class="btn ghost block" id="doneGem">${catalog.gem.done}</button>
+
+    <section class="panel">
+      <p class="panel-label">${catalog.gem.steps}</p>
+      <ol class="step-list" id="stepList">
+        ${(g.steps || [])
+          .map(
+            (s, i) => `<li class="${doneSet.has(i) ? "is-on" : ""}">
+            <button type="button" class="step-check" data-step="${i}" aria-pressed="${doneSet.has(i)}">
+              <span class="step-num">${i + 1}</span>
+              <span class="step-body"><strong>${s.t}</strong><span>${s.d}</span></span>
+            </button>
+          </li>`
+          )
+          .join("")}
+      </ol>
+    </section>
+
+    ${
+      g.reflect
+        ? `<section class="panel">
+            <label class="date-lab">${catalog.gem.reflect}
+              <textarea id="reflectIn" rows="2" maxlength="120" placeholder="${g.reflect}">${savedReflect}</textarea>
+            </label>
+          </section>`
+        : ""
+    }
+
+    ${
+      isDone
+        ? `<p class="toast-ok">${catalog.gem.killEmpty}</p>
+           <button type="button" class="btn ghost block" id="undoGem">${catalog.gem.undo}</button>`
+        : `<button type="button" class="btn primary block" id="doneGem">${catalog.gem.done}</button>`
+    }
+
+    ${
+      hasExternal
+        ? `<div class="external-slot">
+            <p class="legal-line">${g.externalWhy || catalog.gem.externalHint}</p>
+            <button type="button" class="btn ghost block" id="openGem">${allowlist.urls[g.urlKey].label} · ${catalog.gem.external}</button>
+          </div>`
+        : ""
+    }
   `;
+
+  main().querySelectorAll("[data-step]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const i = Number(b.dataset.step);
+      const map = read(K.step, {});
+      const key = stepKey(id);
+      const set = new Set(map[key] || []);
+      if (set.has(i)) set.delete(i);
+      else set.add(i);
+      map[key] = [...set];
+      write(K.step, map);
+      track("step_toggle", { id, i });
+      renderGem(id);
+    })
+  );
+
+  const reflectIn = $("#reflectIn");
+  if (reflectIn) {
+    reflectIn.addEventListener("change", () => {
+      const map = read(K.reflect, {});
+      map[stepKey(id)] = reflectIn.value.trim().slice(0, 120);
+      write(K.reflect, map);
+    });
+  }
+
   const open = $("#openGem");
   if (open) open.onclick = () => openLink(g.urlKey);
-  $("#doneGem").onclick = () => {
-    const done = read(K.doneGems, {});
-    done[g.id] = new Date().toISOString().slice(0, 10);
-    write(K.doneGems, done);
-    track("gem_done", { id: g.id });
-    go("#/");
-  };
+
+  const doneBtn = $("#doneGem");
+  if (doneBtn) {
+    doneBtn.onclick = () => {
+      if (reflectIn) {
+        const map = read(K.reflect, {});
+        map[stepKey(id)] = reflectIn.value.trim().slice(0, 120);
+        write(K.reflect, map);
+      }
+      const d = read(K.doneGems, {});
+      d[g.id] = todayKey();
+      write(K.doneGems, d);
+      track("gem_done", { id: g.id });
+      go("#/");
+    };
+  }
+
+  const undo = $("#undoGem");
+  if (undo) {
+    undo.onclick = () => {
+      const d = read(K.doneGems, {});
+      delete d[g.id];
+      write(K.doneGems, d);
+      track("gem_undo", { id: g.id });
+      renderGem(id);
+    };
+  }
+
+  const start = $("#timerStart");
+  if (start && g.timer) {
+    start.onclick = () => {
+      if (timerHandle) clearInterval(timerHandle);
+      let left = g.timer * 60;
+      const disp = $("#timerDisp");
+      start.disabled = true;
+      start.textContent = "진행 중";
+      track("timer_start", { id: g.id });
+      timerHandle = setInterval(() => {
+        left -= 1;
+        const m = Math.floor(left / 60);
+        const s = left % 60;
+        if (disp) disp.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        if (left <= 0) {
+          clearInterval(timerHandle);
+          timerHandle = null;
+          if (disp) disp.textContent = "00:00";
+          start.disabled = false;
+          start.textContent = "다시";
+          track("timer_done", { id: g.id });
+        }
+      }, 1000);
+    };
+  }
+
   bindGoes();
 }
 
 function renderSend() {
   const sc = {
-    title: "짧게 나누기",
-    lead: "원하시면 이 문장만 보내세요. 대신 보내거나, 열었는지 확인하지 마세요.",
+    title: "보내기",
+    lead: "문장만 복사해 직접 보내세요. 대신 보내거나 열람을 확인하지 않습니다.",
     message:
-      "어머니, 안녕하세요.\n당일권이에요. 좋아하는 뮤지션·화가·감독만 가끔 적어 두시면,\n오늘은 그에 맞는 좋은 것만 골라 드려요.\n\n{{URL}}",
-    watchout: "열람 확인·재촉·대신 예약은 하지 마세요. 만 19세 미만에게는 보내지 마세요.",
+      "당일권 — 취향 이름만 남기면, 오늘 쓸 만한 표 한 장을 앱 안에서 끝냅니다.\n\n{{URL}}",
+    watchout: "만 19세 미만에게는 보내지 마세요. 열람 확인·재촉은 하지 마세요.",
     copyMessage: "문장 복사",
-    copyLink: "링크만 복사",
-    preview: "미리 보기",
-    copiedMessage: "복사했어요",
-    copiedLink: "링크를 복사했어요",
+    copyLink: "링크만",
+    preview: "미리보기",
+    copiedMessage: "복사됨",
+    copiedLink: "링크 복사됨",
   };
   const url = `${baseUrl()}#/?from=child`;
   const msg = sc.message.replace("{{URL}}", url);
   $("#eyebrow").textContent = sc.title;
   main().innerHTML = `
     <p class="legal-line">${sc.watchout}</p>
-    <p class="headline">${sc.title}</p>
+    <h2 class="headline">${sc.title}</h2>
     <p class="lead">${sc.lead}</p>
     <div class="share-sheet"><pre class="kakao">${msg}</pre></div>
-    <div class="check-list" style="margin:14px 0 4px">
-      <label><input type="checkbox" id="adultOk" /> 받는 분은 만 19세 이상입니다.</label>
+    <div class="check-list">
+      <label><input type="checkbox" id="adultOk" /> 받는 분은 만 19세 이상입니다</label>
     </div>
-    <p class="legal-line" id="adultHint" hidden>위에 체크하신 뒤에 복사할 수 있어요.</p>
+    <p class="legal-line" id="adultHint" hidden>체크 후에 복사할 수 있습니다</p>
     <button type="button" class="btn primary block" id="copyMsg">${sc.copyMessage}</button>
     <button type="button" class="btn ghost block" id="copyUrl">${sc.copyLink}</button>
     <button type="button" class="btn ghost block" data-go="#/?from=child&look=1">${sc.preview}</button>
@@ -515,7 +668,7 @@ function renderSend() {
       btn.textContent = ok;
       return true;
     } catch {
-      btn.textContent = "문장을 길게 눌러 복사해 주세요";
+      btn.textContent = "길게 눌러 복사";
       return false;
     }
   };
@@ -533,10 +686,10 @@ function renderSend() {
 function renderDisclaimer() {
   $("#eyebrow").textContent = catalog.notice.title;
   main().innerHTML = `
-    <p class="headline">${catalog.notice.title}</p>
+    <h2 class="headline">${catalog.notice.title}</h2>
     <ul class="bullets">${catalog.notice.items.map((x) => `<li>${x}</li>`).join("")}</ul>
     <p class="legal-line">${catalog.notice.footer}</p>
-    <button type="button" class="btn ghost block" data-go="#/">오늘 표로</button>
+    <button type="button" class="btn ghost block" data-go="#/">오늘로</button>
   `;
   bindGoes();
 }
@@ -572,5 +725,5 @@ async function boot() {
 }
 
 boot().catch((e) => {
-  main().innerHTML = `<p>화면을 불러오지 못했어요.<br/><small>${e}</small></p>`;
+  main().innerHTML = `<p>불러오지 못했습니다.<br/><small>${e}</small></p>`;
 });

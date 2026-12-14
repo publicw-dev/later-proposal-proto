@@ -1,52 +1,44 @@
 {
   "as_of": "2026-12-14",
-  "note": "다른 사이트로 이어지는 공개 주소입니다. 여기서 예약이나 결제를 대신하지 않습니다.",
+  "note": "앱 안에서 끝나지 않을 때만 씁니다. 예약·결제·스트리밍·공식 안내용.",
   "urls": {
-    "google_travel": {
-      "host": "www.google.com",
-      "href": "https://www.google.com/travel/flights",
-      "label": "항공 찾아보기"
+    "yt_coltrane": {
+      "host": "www.youtube.com",
+      "href": "https://www.youtube.com/results?search_query=John+Coltrane+Favorite+Things",
+      "label": "콜트레인 음원 찾기"
     },
-    "korea_travel": {
+    "yt_bach": {
+      "host": "www.youtube.com",
+      "href": "https://www.youtube.com/results?search_query=Bach+one+movement",
+      "label": "바흐 음원 찾기"
+    },
+    "yt_beethoven": {
+      "host": "www.youtube.com",
+      "href": "https://www.youtube.com/results?search_query=Beethoven+slow+movement",
+      "label": "베토벤 음원 찾기"
+    },
+    "yt_miles": {
+      "host": "www.youtube.com",
+      "href": "https://www.youtube.com/results?search_query=Miles+Davis+Kind+of+Blue",
+      "label": "마일스 음원 찾기"
+    },
+    "museum_info": {
+      "host": "www.mmca.go.kr",
+      "href": "https://www.mmca.go.kr/",
+      "label": "전시·입장 정보"
+    },
+    "park_info": {
       "host": "korean.visitkorea.or.kr",
       "href": "https://korean.visitkorea.or.kr/",
-      "label": "나들이·전시 정보 보기"
-    },
-    "wiki_scuba": {
-      "host": "ko.wikipedia.org",
-      "href": "https://ko.wikipedia.org/wiki/%EC%8A%A4%EC%BF%A0%EB%B2%84_%EB%8B%A4%EC%9D%B4%EB%B9%99",
-      "label": "참고 정보"
-    },
-    "yt_stretch": {
-      "host": "www.youtube.com",
-      "href": "https://www.youtube.com/results?search_query=%EB%AA%B8+%ED%92%80%EA%B8%B0",
-      "label": "몸 풀기 찾아보기"
-    },
-    "yt_jazz": {
-      "host": "www.youtube.com",
-      "href": "https://www.youtube.com/results?search_query=jazz+full+album",
-      "label": "재즈 찾아보기"
-    },
-    "yt_classic": {
-      "host": "www.youtube.com",
-      "href": "https://www.youtube.com/results?search_query=classical+one+movement",
-      "label": "클래식 찾아보기"
-    },
-    "yt_minyo": {
-      "host": "www.youtube.com",
-      "href": "https://www.youtube.com/results?search_query=%EB%AF%BC%EC%9A%94",
-      "label": "민요 찾아보기"
+      "label": "장소·운영 정보"
     }
   },
   "disclaimers": {
-    "운동": "이 안내는 치료가 아닙니다. 불편하면 바로 멈추세요. 다음 화면은 다른 사이트입니다.",
-    "예약": "다른 사이트에서 예약·결제가 이뤄집니다. 가격과 빈자리는 그쪽에서 확인하세요.",
-    "건강": "건강·식단 상담을 대신하지 않습니다.",
-    "문화": "추천은 취향 메모를 참고한 엄선안입니다. 예약·관람은 해당 사이트에서 하세요."
+    "문화": "바깥 사이트에서 재생·예약·결제가 이뤄질 수 있습니다. 당일권은 중개하지 않습니다."
   },
   "dialog": {
-    "title": "다른 사이트로 넘어갑니다",
-    "ok": "그 사이트에서 보기",
-    "cancel": "닫기"
+    "title": "잠깐, 바깥으로 갑니다",
+    "ok": "계속",
+    "cancel": "여기 머물기"
   }
 }
