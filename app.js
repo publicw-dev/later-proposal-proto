@@ -9,6 +9,7 @@ const K = {
   step: "lp5_step",
   lastSave: "lp5_last_save",
   onboarded: "lp5_onboarded",
+  lifeNote: "lp5_life_note",
 };
 
 let allowlist = null;
@@ -20,7 +21,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r26";
+const ASSET_V = "r27";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -589,17 +590,18 @@ function renderHome() {
     .map((t) => `<p class="legal-line">${t}</p>`)
     .join("");
 
-  const tasteAfter = `<p class="section-label after">${catalog.home.picked}</p>
-    <div class="taste-chips after">${tastes
-      .slice(0, 8)
-      .map((t) => `<span class="taste-chip">${t.name}</span>`)
-      .join("")}</div>
-    <p class="hint">${catalog.home.withTaste}</p>`;
+  const p = profile();
+  const note = isLookOnly() ? "" : String(read(K.lifeNote, { text: "" }).text || "");
+  const h = catalog.home;
 
   main().innerHTML = `
     ${isLookOnly() ? `<p class="banner">미리보기입니다. 적어 보셔도 저장되지 않습니다.</p>` : ""}
     ${lastSaveOk ? `<p class="toast-ok">좋아하는 것에 넣었습니다: ${lastSave.names.join(", ")}</p>` : ""}
-    ${doneToday.length && !lastSaveOk ? `<p class="toast-ok">${catalog.home.doneToday}</p>` : ""}
+    ${doneToday.length && !lastSaveOk ? `<p class="toast-ok">${h.doneToday}</p>` : ""}
+
+    <p class="lead dash-lead">${h.dashLead}</p>
+
+    <p class="section-label">${h.secToday}</p>
     <div class="cards">
       ${
         hero
@@ -612,32 +614,65 @@ function renderHome() {
           <p>${hero.oneLiner}</p>
           ${heroHits.length ? `<p class="match">${heroHits.join(" · ")}</p>` : ""}
           ${heroNote}
-          <div class="cta-row"><span>${heroDone ? "다시 보기" : catalog.home.open}</span></div>
+          <div class="cta-row"><span>${heroDone ? "다시 보기" : h.open}</span></div>
         </button>`
           : `<p class="banner">오늘은 고를 일이 없습니다.</p>`
       }
-      ${
-        alts.length
-          ? `<p class="section-label" style="margin-top:18px">${catalog.home.alts}</p>` +
-            alts
-              .map((g) => {
-                const isDone = done[g.id] === todayKey();
-                return `<button type="button" class="card card-alt ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">
+    </div>
+
+    ${
+      alts.length
+        ? `<p class="section-label">${h.secNext}</p>
+        <div class="cards">${alts
+          .map((g) => {
+            const isDone = done[g.id] === todayKey();
+            return `<button type="button" class="card card-alt ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">
             <span class="alt-kind">${g.kind}</span>
             <span class="alt-title">${g.title}</span>
           </button>`;
-              })
-              .join("")
-          : ""
-      }
+          })
+          .join("")}</div>`
+        : ""
+    }
+
+    <p class="section-label">${h.secMe}</p>
+    <div class="dash-panel">
+      <p class="hint">${p?.bandLabel || ""} · ${h.withTaste}</p>
+      <div class="taste-chips">${tastes
+        .slice(0, 10)
+        .map((t) => `<span class="taste-chip">${t.name}</span>`)
+        .join("")}</div>
+      <div class="nav-row" style="margin-top:10px">
+        <button type="button" class="btn ghost" data-go="#/onboard">${h.toTaste}</button>
+        <button type="button" class="btn ghost" data-go="#/profile">${h.toProfile}</button>
+      </div>
     </div>
-    ${tasteAfter}
-    <div class="nav-row">
-      <button type="button" class="btn ghost" data-go="#/onboard">${catalog.home.toTaste}</button>
-      <button type="button" class="btn ghost" data-go="#/profile">${catalog.home.toProfile}</button>
+
+    <p class="section-label">${h.secNote}</p>
+    <div class="dash-panel">
+      <p class="hint">${h.noteHint}</p>
+      <label class="date-lab">${h.noteLabel}
+        <textarea id="lifeNote" maxlength="280" rows="3" placeholder="${h.notePlaceholder}" ${isLookOnly() ? "disabled" : ""}>${note.replace(/</g, "&lt;")}</textarea>
+      </label>
+      ${isLookOnly() ? "" : `<button type="button" class="btn primary block" id="saveNote">${h.noteSave}</button>`}
+    </div>
+
+    <p class="section-label">${h.secTalk}</p>
+    <div class="dash-panel">
+      <p class="hint">${h.talkHint}</p>
+      <a class="btn ghost block" href="${h.talkMailto}">${h.talkCta}</a>
     </div>
   `;
   bindGoes();
+  const saveNote = $("#saveNote");
+  if (saveNote) {
+    saveNote.onclick = () => {
+      const text = ($("#lifeNote").value || "").trim().slice(0, 280);
+      write(K.lifeNote, { text, t: new Date().toISOString() });
+      track("life_note_save", { n: text.length });
+      saveNote.textContent = h.noteSaved;
+    };
+  }
 }
 
 function addTaste(kind, name) {

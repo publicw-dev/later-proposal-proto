@@ -461,6 +461,24 @@ html, body {
   font-weight: 700;
   color: var(--mark);
 }
+.dash-lead {
+  margin-bottom: 20px;
+}
+.dash-panel {
+  margin: 0 0 22px;
+  padding: 14px 14px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.dash-panel .btn.block { margin-top: 8px; }
+.dash-panel a.btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  line-height: var(--touch);
+}
+
 .simple-more {
   margin: 8px 0 20px;
   border-top: 1px solid var(--line);
