@@ -350,7 +350,7 @@ function renderMotive() {
       <p class="motive-frame">${m.frame}</p>
       <h2 class="motive-headline">${m.headline}</h2>
       <p class="motive-lead">${m.lead}</p>
-      <p class="motive-pass"><strong>${catalog.shell.brand}</strong> — ${m.pass}</p>
+      <p class="motive-pass">${m.pass}</p>
       <button type="button" class="btn primary block" id="motiveGo">${m.cta}</button>
     </section>
   `;
