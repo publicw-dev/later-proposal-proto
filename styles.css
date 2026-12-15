@@ -57,29 +57,89 @@ html, body {
 }
 
 .eyebrow {
-  margin: 0;
+  margin: 6px 0 0;
   font-size: 11px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.08em;
   color: var(--mark);
   font-weight: 650;
 }
 
-.brand {
-  margin: 4px 0 0;
+.brand-tag {
+  margin: 0;
   font-family: var(--font-display);
+  font-size: clamp(1.05rem, 4.2vw, 1.25rem);
   font-weight: 700;
-  font-size: clamp(1.55rem, 6vw, 1.85rem);
-  line-height: 1.15;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.brand {
+  margin: 2px 0 0;
+  font-family: var(--font-body);
+  font-weight: 650;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--muted);
+}
+
+.app.is-motive .top-actions { opacity: 0.55; }
+.app.is-motive .top { border-bottom-color: transparent; }
+
+.motive-hero {
+  min-height: min(72dvh, 640px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px 0 28px;
+  animation: rise 0.4s ease both;
+}
+.motive-frame {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--mark);
+}
+.motive-headline {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 8vw, 2.55rem);
+  font-weight: 700;
+  line-height: 1.22;
   letter-spacing: -0.04em;
   color: var(--ink);
 }
-.brand-tag {
-  margin: 4px 0 0;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+.motive-lead {
+  margin: 0 0 16px;
+  font-size: 1.05rem;
+  line-height: 1.6;
   color: var(--muted);
+  max-width: 28em;
+}
+.motive-pass {
+  margin: 0 0 28px;
+  padding: 14px 16px;
+  border-left: 3px solid var(--ink);
+  background: var(--accent-soft);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.motive-pass strong { font-weight: 700; }
+.motive-hero .btn.primary {
+  margin-top: 0;
+  max-width: 280px;
+}
+
+.motive-line {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--mark);
 }
 
 .top-actions {
@@ -856,7 +916,8 @@ html, body {
   .app { padding: 16px 14px 88px; }
   .band-grid { grid-template-columns: repeat(2, 1fr); }
   .stage-toggle { grid-template-columns: repeat(2, 1fr); }
-  .brand { font-size: 1.45rem; }
+  .brand-tag { font-size: 1.05rem; }
+  .motive-headline { font-size: 1.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

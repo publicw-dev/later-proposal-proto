@@ -2,9 +2,9 @@
 
 - 작성: 2026-12-15
 - 상태: **정본 (이 파일이 제품 판단의 기준)**
-- 라이브: https://publicw-dev.github.io/later-proposal-proto/?v=r29
+- 라이브: https://publicw-dev.github.io/later-proposal-proto/?v=r30
 - Muse 원격 명령: `plan/meetings/20261215-MUSE-COMMANDS.md` (Pages 미러: `MUSE-COMMANDS.md`)
-- Muse 요청 수신: `MUSE-REQUEST.md` → `ops/watch-muse-request.ps1` (이 채팅 활성 시)
+- Muse 요청 수신: `MUSE-REQUEST.md` → **Cloud Agent** 경로 권장 (집 PC 끄고 밖=Muse)
 - 코드: `prototypes/later-proposal/`
 - 배포 저장소: `publicw-dev/later-proposal-proto` (GitHub Pages)
 - 피드백 메일: `publicw@gmail.com` · 제목에 `[당일권]`
@@ -20,11 +20,12 @@
 
 > **큰 틀: 목숨은 유한하다 → 하루하루를 허투루 보내기보다 보람 있고 즐겁게.**  
 > (공포·카운트다운·남은 날 계산 없음. **긍정 동기**.)  
-> **이름: 당일권 = My Life as a Day Pass** — 하루의 초대장. 중요하지만 그것이 전부가 아님.  
-> 창구 = 나·방향·오늘의 당일권·소통. 할 일 숙제 앱 아님.
+> **시그니처: My Life as a Day Pass.** 당일권은 그 하루의 초대장(중요하나 전부가 아님).  
+> **첫 화면 = 동기 히어로** → 취향 → 창구(나·방향·오늘의 당일권·소통). 할 일 숙제 앱 아님.
 
 CEO: “당일권은 My Life as a … 때문에 중요. 그것만 강조된 건 아님. 유한한 목숨 → 보람·즐겁게 — 긍정 모티베이션.”  
-CEO: “너무 오늘 할 일로만 특정 짓지 말 것.” · Muse: 대시보드·창구로 보완.
+CEO: “너무 오늘 할 일로만 특정 짓지 말 것.” · Muse: 대시보드·창구로 보완.  
+R30: `#/motive` 게이트 · 브랜드 위계(시그니처 > 당일권).
 
 ---
 

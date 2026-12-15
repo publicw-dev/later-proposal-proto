@@ -10,6 +10,7 @@ const K = {
   lastSave: "lp5_last_save",
   onboarded: "lp5_onboarded",
   lifeNote: "lp5_life_note",
+  motive: "lp5_motive",
 };
 
 let allowlist = null;
@@ -21,7 +22,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r29";
+const ASSET_V = "r30";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -88,6 +89,16 @@ function tasteList() {
     ];
   }
   return read(K.taste, []);
+}
+
+function needsMotive() {
+  if (isLookOnly()) return sessionStorage.getItem("lp5_motive_look") !== "1";
+  return localStorage.getItem(K.motive) !== "1";
+}
+
+function markMotiveDone() {
+  if (isLookOnly()) sessionStorage.setItem("lp5_motive_look", "1");
+  else localStorage.setItem(K.motive, "1");
 }
 
 function needsOnboard() {
@@ -236,6 +247,7 @@ function parseRoute() {
   if (parts[0] === "disclaimer") return { name: "disclaimer", params };
   if (parts[0] === "profile") return { name: "profile", params };
   if (parts[0] === "taste") return { name: "taste", params };
+  if (parts[0] === "motive") return { name: "motive", params };
   if (parts[0] === "onboard") return { name: "onboard", params };
   if (parts[0] === "reveal") return { name: "reveal", params };
   if (parts[0] === "gem" && parts[1]) return { name: "gem", id: parts[1], params };
@@ -293,17 +305,19 @@ function openLink(urlKey) {
 }
 
 function syncChrome() {
-  $(".brand").textContent = catalog.shell.brand;
   const tag = $("#brandTag");
-  if (tag) tag.textContent = catalog.shell.tagline || "";
+  if (tag) tag.textContent = catalog.shell.tagline || "My Life as a Day Pass";
+  $(".brand").textContent = catalog.shell.brand;
   document.title = catalog.shell.tagline
-    ? `${catalog.shell.brand} — ${catalog.shell.tagline}`
+    ? `${catalog.shell.tagline} · ${catalog.shell.brand}`
     : catalog.shell.brand;
   $("#btnSend").textContent = catalog.shell.send;
   $("#btnDisclaimer").textContent = catalog.shell.notice;
   $("#btnTaste").textContent = catalog.shell.taste;
   const fromChild = parseRoute().params.get("from") === "child";
   $("#btnSend").hidden = fromChild || isLookOnly();
+  const onMotive = parseRoute().name === "motive" || (needsMotive() && parseRoute().name === "home");
+  $("#app")?.classList.toggle("is-motive", !!onMotive);
 }
 
 function ensureDefaultProfile() {
@@ -325,6 +339,27 @@ function modeBadge(g) {
 
 function pickKey(kind, name) {
   return `${kind}|${name}`;
+}
+
+function renderMotive() {
+  clearOnboardDock();
+  const m = catalog.motive;
+  $("#eyebrow").textContent = catalog.shell.eyebrow;
+  main().innerHTML = `
+    <section class="motive-hero">
+      <p class="motive-frame">${m.frame}</p>
+      <h2 class="motive-headline">${m.headline}</h2>
+      <p class="motive-lead">${m.lead}</p>
+      <p class="motive-pass"><strong>${catalog.shell.brand}</strong> — ${m.pass}</p>
+      <button type="button" class="btn primary block" id="motiveGo">${m.cta}</button>
+    </section>
+  `;
+  $("#motiveGo").onclick = () => {
+    markMotiveDone();
+    track("motive_done");
+    $("#app")?.classList.remove("is-motive");
+    go(needsOnboard() || (!isLookOnly() && !tasteList().length) ? "#/onboard" : "#/");
+  };
 }
 
 function clearOnboardDock() {
@@ -560,6 +595,7 @@ function renderConsent() {
 function renderHome() {
   const fromChild = parseRoute().params.get("from") === "child";
   if (fromChild && !isLookOnly() && localStorage.getItem(K.consent) !== "1") return renderConsent();
+  if (needsMotive()) return renderMotive();
   if (needsOnboard()) return renderOnboard();
   if (!profile()) ensureDefaultProfile();
 
@@ -603,6 +639,7 @@ function renderHome() {
     ${lastSaveOk ? `<p class="toast-ok">좋아하는 것에 넣었습니다: ${lastSave.names.join(", ")}</p>` : ""}
     ${doneToday.length && !lastSaveOk ? `<p class="toast-ok">${h.doneToday}</p>` : ""}
 
+    <p class="motive-line">${h.motiveLine}</p>
     <h2 class="headline">${h.headline}</h2>
     <p class="lead dash-lead">${h.dashLead}</p>
 
@@ -1064,6 +1101,7 @@ function route() {
   if (r.name === "disclaimer") return renderDisclaimer();
   if (r.name === "profile") return renderProfile();
   if (r.name === "taste") return renderTaste();
+  if (r.name === "motive") return renderMotive();
   if (r.name === "onboard") return renderOnboard();
   if (r.name === "reveal") return renderReveal();
   if (r.name === "gem") return renderGem(r.id);
@@ -1080,12 +1118,21 @@ async function boot() {
   ]);
   $("#btnSend").onclick = () => go("#/send");
   $("#btnDisclaimer").onclick = () => go("#/disclaimer");
-  $("#btnTaste").onclick = () => go(needsOnboard() ? "#/onboard" : "#/taste");
+  $("#btnTaste").onclick = () => {
+    if (needsMotive()) return go("#/motive");
+    go(needsOnboard() ? "#/onboard" : "#/taste");
+  };
   if (!localStorage.getItem(K.seen)) {
     localStorage.setItem(K.seen, "1");
     track("open");
   } else track("reopen");
   window.addEventListener("hashchange", route);
+  if (!location.hash || location.hash === "#" || location.hash === "#/") {
+    if (needsMotive()) {
+      location.hash = isLookOnly() ? "#/motive?look=1&from=child" : "#/motive";
+      return;
+    }
+  }
   route();
 }
 
