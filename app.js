@@ -21,7 +21,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r28";
+const ASSET_V = "r29";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -294,10 +294,14 @@ function openLink(urlKey) {
 
 function syncChrome() {
   $(".brand").textContent = catalog.shell.brand;
+  const tag = $("#brandTag");
+  if (tag) tag.textContent = catalog.shell.tagline || "";
+  document.title = catalog.shell.tagline
+    ? `${catalog.shell.brand} — ${catalog.shell.tagline}`
+    : catalog.shell.brand;
   $("#btnSend").textContent = catalog.shell.send;
   $("#btnDisclaimer").textContent = catalog.shell.notice;
   $("#btnTaste").textContent = catalog.shell.taste;
-  document.title = catalog.shell.brand;
   const fromChild = parseRoute().params.get("from") === "child";
   $("#btnSend").hidden = fromChild || isLookOnly();
 }
@@ -599,7 +603,7 @@ function renderHome() {
     ${lastSaveOk ? `<p class="toast-ok">좋아하는 것에 넣었습니다: ${lastSave.names.join(", ")}</p>` : ""}
     ${doneToday.length && !lastSaveOk ? `<p class="toast-ok">${h.doneToday}</p>` : ""}
 
-    <h2 class="headline">${catalog.shell.eyebrow}</h2>
+    <h2 class="headline">${h.headline}</h2>
     <p class="lead dash-lead">${h.dashLead}</p>
 
     <p class="section-label">${h.secMe}</p>
@@ -976,7 +980,7 @@ function renderSend() {
     title: "보내기",
     lead: "아래 문장을 복사해 직접 보내세요. 대신 보내 드리거나, 열어 보셨는지 확인하지 않습니다.",
     message:
-      "당일권입니다. 좋아하는 것을 고르면, 의미 있는 삶을 이어 가는 창구가 열립니다.\n\n{{URL}}",
+      "당일권 — My Life as a Day Pass.\n유한한 하루를 보람 있고 즐겁게. 좋아하는 것을 고르면 창구가 열립니다.\n\n{{URL}}",
     watchout: "만 19세 미만에게는 보내지 마세요. 열어 보셨는지 묻지 마세요.",
     copyMessage: "문장 복사",
     copyLink: "링크만 복사",

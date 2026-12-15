@@ -74,6 +74,13 @@ html, body {
   letter-spacing: -0.04em;
   color: var(--ink);
 }
+.brand-tag {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
 
 .top-actions {
   display: flex;
