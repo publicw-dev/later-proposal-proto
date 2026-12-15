@@ -523,7 +523,7 @@ function renderConsent() {
   $("#eyebrow").textContent = "열기 전에";
   main().innerHTML = `
     <h2 class="headline">이 화면을 열까요?</h2>
-    <p class="lead">내용은 이 기기에만 남습니다. 열면 오늘 할 일이 바로 나옵니다.</p>
+    <p class="lead">내용은 이 기기에만 남습니다. 열면 나에 맞는 창구가 열립니다.</p>
     <button type="button" class="btn primary block" id="consentYes">열기</button>
     <button type="button" class="btn ghost block" id="consentLook">저장 없이 미리 보기</button>
     <button type="button" class="btn ghost block" id="consentNo">지금은 안 볼게요</button>
@@ -976,7 +976,7 @@ function renderSend() {
     title: "보내기",
     lead: "아래 문장을 복사해 직접 보내세요. 대신 보내 드리거나, 열어 보셨는지 확인하지 않습니다.",
     message:
-      "당일권입니다. 좋아하는 것을 몇 개 고르면, 맞춰서 오늘 할 일을 하나만 보여 줍니다.\n\n{{URL}}",
+      "당일권입니다. 좋아하는 것을 고르면, 의미 있는 삶을 이어 가는 창구가 열립니다.\n\n{{URL}}",
     watchout: "만 19세 미만에게는 보내지 마세요. 열어 보셨는지 묻지 마세요.",
     copyMessage: "문장 복사",
     copyLink: "링크만 복사",
@@ -1046,7 +1046,7 @@ function renderDisclaimer() {
       <p class="legal-line" style="margin-top:10px">${n.feedbackHint}</p>
       <a class="btn primary block" href="${mail}" style="text-align:center;text-decoration:none;margin-top:12px;line-height:var(--touch)">${n.feedbackMail}</a>
     </section>
-    <button type="button" class="btn ghost block" data-go="#/">오늘 할 일로</button>
+    <button type="button" class="btn ghost block" data-go="#/">창구로</button>
   `;
   bindGoes();
 }
