@@ -21,7 +21,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r27";
+const ASSET_V = "r28";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -573,7 +573,7 @@ function renderHome() {
     ? "미리보기 · 저장되지 않음"
     : fromChild
       ? "링크로 열림"
-      : todayLabel();
+      : catalog.shell.eyebrow;
 
   const hero = picks[0];
   const alts = picks.slice(1);
@@ -583,7 +583,7 @@ function renderHome() {
     ? [hero.place, hero.minutes ? `약 ${hero.minutes}분` : ""].filter(Boolean).join(" · ")
     : "";
   const heroNote = [
-    hero && hero.feedsTaste === false ? "이 일은 추천을 바꾸지 않습니다." : "",
+    hero && hero.feedsTaste === false ? "이 실천은 취향을 바꾸지 않습니다." : "",
     hero && hero.needAccess ? catalog.gem.needAccess : "",
   ]
     .filter(Boolean)
@@ -599,41 +599,8 @@ function renderHome() {
     ${lastSaveOk ? `<p class="toast-ok">좋아하는 것에 넣었습니다: ${lastSave.names.join(", ")}</p>` : ""}
     ${doneToday.length && !lastSaveOk ? `<p class="toast-ok">${h.doneToday}</p>` : ""}
 
+    <h2 class="headline">${catalog.shell.eyebrow}</h2>
     <p class="lead dash-lead">${h.dashLead}</p>
-
-    <p class="section-label">${h.secToday}</p>
-    <div class="cards">
-      ${
-        hero
-          ? `<button type="button" class="card card-hero ${heroDone ? "is-done" : ""}" data-go="#/gem/${hero.id}">
-          <div class="card-top">
-            <p class="kicker">${hero.kind}${heroMeta ? ` · ${heroMeta}` : ""}</p>
-            ${modeBadge(hero)}
-          </div>
-          <h3>${hero.title}</h3>
-          <p>${hero.oneLiner}</p>
-          ${heroHits.length ? `<p class="match">${heroHits.join(" · ")}</p>` : ""}
-          ${heroNote}
-          <div class="cta-row"><span>${heroDone ? "다시 보기" : h.open}</span></div>
-        </button>`
-          : `<p class="banner">오늘은 고를 일이 없습니다.</p>`
-      }
-    </div>
-
-    ${
-      alts.length
-        ? `<p class="section-label">${h.secNext}</p>
-        <div class="cards">${alts
-          .map((g) => {
-            const isDone = done[g.id] === todayKey();
-            return `<button type="button" class="card card-alt ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">
-            <span class="alt-kind">${g.kind}</span>
-            <span class="alt-title">${g.title}</span>
-          </button>`;
-          })
-          .join("")}</div>`
-        : ""
-    }
 
     <p class="section-label">${h.secMe}</p>
     <div class="dash-panel">
@@ -656,6 +623,41 @@ function renderHome() {
       </label>
       ${isLookOnly() ? "" : `<button type="button" class="btn primary block" id="saveNote">${h.noteSave}</button>`}
     </div>
+
+    <p class="section-label">${h.secToday}</p>
+    <p class="hint">${h.stepHint}</p>
+    <div class="cards">
+      ${
+        hero
+          ? `<button type="button" class="card card-hero ${heroDone ? "is-done" : ""}" data-go="#/gem/${hero.id}">
+          <div class="card-top">
+            <p class="kicker">${hero.kind}${heroMeta ? ` · ${heroMeta}` : ""}</p>
+            ${modeBadge(hero)}
+          </div>
+          <h3>${hero.title}</h3>
+          <p>${hero.oneLiner}</p>
+          ${heroHits.length ? `<p class="match">${heroHits.join(" · ")}</p>` : ""}
+          ${heroNote}
+          <div class="cta-row"><span>${heroDone ? "다시 보기" : h.open}</span></div>
+        </button>`
+          : `<p class="banner">지금은 붙잡을 한 걸음이 비어 있습니다. 취향을 더 고르면 채워집니다.</p>`
+      }
+    </div>
+
+    ${
+      alts.length
+        ? `<p class="section-label">${h.secNext}</p>
+        <div class="cards">${alts
+          .map((g) => {
+            const isDone = done[g.id] === todayKey();
+            return `<button type="button" class="card card-alt ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">
+            <span class="alt-kind">${g.kind}</span>
+            <span class="alt-title">${g.title}</span>
+          </button>`;
+          })
+          .join("")}</div>`
+        : ""
+    }
 
     <p class="section-label">${h.secTalk}</p>
     <div class="dash-panel">
