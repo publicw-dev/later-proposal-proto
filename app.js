@@ -22,7 +22,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r32";
+const ASSET_V = "r33";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -490,6 +490,8 @@ function renderReveal() {
   const rv = catalog.reveal;
   const tastes = tasteList();
   const hero = todayGems()[0];
+  // 취향 직후 다음 행동 = 오늘의 초대 실행. 창구는 보조 경로.
+  const primaryGo = hero ? `#/gem/${hero.id}` : "#/";
   $("#eyebrow").textContent = catalog.shell.eyebrow;
   main().innerHTML = `
     <div class="reveal-screen">
@@ -501,11 +503,11 @@ function renderReveal() {
       </div>
       ${
         hero
-          ? `<p class="reveal-tease"><span>${rv.tease}</span> · ${hero.title}</p>`
+          ? `<button type="button" class="reveal-tease is-action" data-go="#/gem/${hero.id}"><span>${rv.tease}</span> · ${hero.title}</button>`
           : `<p class="banner">${rv.empty}</p>`
       }
-      <button type="button" class="btn primary block" data-go="#/">${rv.cta}</button>
-      <button type="button" class="btn ghost block" data-go="#/onboard">${catalog.home.toTaste}</button>
+      <button type="button" class="btn primary block" data-go="${primaryGo}">${rv.cta}</button>
+      <button type="button" class="btn ghost block" data-go="#/">${rv.hubCta || "내 창구 보기"}</button>
     </div>
   `;
   bindGoes();

@@ -1,28 +1,41 @@
 # Muse로 밖에서 당일권 고치는 법
 
-회사 PC에 Cursor가 없어도, **GitHub + Slack에 연결된 Muse**로 수정·배포를 시킬 수 있다.  
-채널은 두 가지: **Slack에 @멘션** 하거나 **Muse/GitHub 채팅에 복붙**.
+**PC 꺼도 OK.** 회사/집 PC에 Cursor가 없어도, **GitHub에 연결된 Muse**가 `MUSE-REQUEST.md`만 올리면 된다.  
+Cloud Agent가 그 파일을 읽어 코드·Pages·메일까지 처리한다.
 
-### Cursor(꼼꼼이)가 Muse 지시를 보는 법
+---
 
-Muse/Slack 채팅은 이 Cursor 창에 **자동으로 안 붙는다.**  
-대신 레포 루트 **`MUSE-REQUEST.md`가 바뀌면** 이 세션의 감시 루프가 깨워서 **바로 실행**한다.
+## CEO 한 줄 (정본 운영)
 
-| 파일 | 역할 |
+| 항목 | 사실 |
 |------|------|
-| `MUSE-REQUEST.md` (레포 루트) | Muse → Cursor로 넘기는 **최신 요청 한 장** (이게 트리거) |
-| `MUSE-COMMANDS.md` | 사람이 Muse에게 줄 복붙 명령 |
-| `ops/watch-muse-request.ps1` | 90초마다 sha 감시 → 변경 시 에이전트 깨움 |
+| PC off | **OK** — 집/회사 PC 전원 불필요 |
+| Muse가 할 일 | `later-proposal-proto` 루트 **`MUSE-REQUEST.md`만** 덮어써서 **main에 push** (코드 직접 수정 금지) |
+| Cloud가 할 일 | **이 Cloud Agent 채팅**의 **타이머(`muse-request-watch`, 60초)** 가 Listening 중일 때 fetch → 변경 감지 → 처리 → `## 처리` 기록 → Pages push → `publicw@gmail.com` 메일 |
+| 로컬 `ops/watch-muse-request.ps1` | **밖용 경로 아님.** 집 PC 감시 스크립트. PC-off 운영의 정본이 아님 |
+| 정직한 한계 | **이 Cloud 에이전트 대화 + 타이머가 Listening으로 살아 있어야** 자동 실행됨. 채팅을 죽이거나 타이머를 끄면 Muse가 올려도 Cloud는 안 움직임 |
+| 보조 신호 | `.github/workflows/muse-wake.yml` → `MUSE-WAKE.json` + Issue `[MUSE-WAKE]` (백업 아티팩트). **소스 오브 트루스는 항상 `MUSE-REQUEST.md` 본문** |
+
+---
+
+### Muse → Cloud 파이프 (PC-off)
+
+```text
+Muse (Slack/@Muse 또는 GitHub)
+  → later-proposal-proto / MUSE-REQUEST.md  overwrite + push main
+  → (백업) GitHub Action muse-wake.yml → MUSE-WAKE.json + [MUSE-WAKE] Issue
+  → Cloud Agent 채팅 타이머 muse-request-watch (60s)
+       git fetch/pull → sha vs /workspace/ops/.muse-request.sha
+       변경 + ## 처리 없음 → 코드/배포/메일 → ## 처리 기록 → baseline 갱신
+  → 라이브 Pages + publicw@gmail.com
+```
 
 Muse / Slack에 항상 이렇게:
 
 ```text
-@Muse 코드 고치지 말고 later-proposal-proto 루트 MUSE-REQUEST.md 만 덮어써서 push해.
-첫 줄 # 요청, 본문 3줄 이내. 맨 아래에 시각 UTC 한 줄 넣어(감지가 잘 되게).
+@Muse 코드 고치지 말고 later-proposal-proto 루트 MUSE-REQUEST.md 만 덮어써서 main에 push해.
+첫 줄 # Muse 요청, 본문 3줄 이내. 맨 아래에 요청 시각 한 줄 넣어(감지가 잘 되게).
 ```
-
-이 Cursor 채팅이 켜져 있고 `watch-muse-request` 루프가 돌 때만 자동 실행된다.  
-채팅을 끄면 감시가 멈춘다 → 그때는 다시 열어 달라고 하거나 Automations로 옮긴다.
 
 ---
 
@@ -34,20 +47,21 @@ Muse / Slack에 항상 이렇게:
 | 라이브 (Pages) | `https://publicw-dev.github.io/later-proposal-proto/` |
 | 기획 정본 (모노레포에 있음) | `ai-agent-team-biz` → `plan/meetings/20261215-DANGILGWON-MASTER.md` |
 | 피드백 메일 | `publicw@gmail.com` · 제목 `[당일권]` |
-| Slack | Muse 앱이 워크스페이스에 연결됨 → **채널에서 `@Muse` (또는 설치된 봇 이름)** |
+| Slack | Muse 앱이 워크스페이스에 연결됨 → **채널에서 `@Muse` (또는 설치된 봇 이름)**. Slack 채널 ID는 레포에 고정 없음 → Cloud wake는 **타이머**가 primary |
+| Cloud 감시 | Cursor Cloud Agent 채팅 · Listening · `muse-request-watch` (60s) + 최초 1회 90s poll |
 
 Muse에 **어느 레포를 붙였는지**에 따라 명령이 달라진다.
 
 - **A. Pages 레포만 연결** (`later-proposal-proto`) → 화면 코드는 여기 루트 (`index.html`, `app.js`, `styles.css`, `data/`)
 - **B. 모노레포 연결** (`ai-agent-team-biz`) → 소스는 `prototypes/later-proposal/`, 배포는 `.tmp-proto-deploy`에 복사 후 `later-proposal-proto`로 push
 
-회사에서는 보통 **A + Slack**이면 충분하다.
+회사에서는 보통 **A + Slack**이면 충분하다. **실행은 Cloud 타이머**가 한다.
 
 ### 지시 채널 우선순위 (회사)
 
-1. **Slack** — 가장 빠름. 스레드에 요청 → Muse가 GitHub에 커밋/푸시 → 같은 스레드에 URL 보고  
-2. GitHub / Muse 채팅 — 긴 머리말·대량 수정  
-3. 메일 `publicw@gmail.com` — Cursor/Slack 둘 다 막힐 때
+1. **Slack `@Muse` → `MUSE-REQUEST.md`만 push** — PC-off 정본  
+2. GitHub / Muse 채팅 — 같은 파일만  
+3. 메일 `publicw@gmail.com` — Cursor/Slack 둘 다 막힐 때 (사람이 Cloud 채팅을 직접 깨울 때)
 
 ---
 
@@ -83,7 +97,7 @@ Muse에 **어느 레포를 붙였는지**에 따라 명령이 달라진다.
 ```text
 (위 머리말 포함)
 
-라이브 https://publicw-dev.github.io/later-proposal-proto/?v=r25 를 연 뒤,
+라이브 https://publicw-dev.github.io/later-proposal-proto/?v=r33 를 연 뒤,
 온보딩·짜잔·홈이 “매일 열고 싶은” 수준인지 보고 부족한 UX만 고쳐라.
 크림/테라코타/퍼플 그라데이션 클리셰 금지.
 온보딩은 선택 진행감·하단 CTA, 짜잔은 결과 공개감이 있어야 한다.
@@ -121,47 +135,36 @@ data/catalog.json 중심으로 한국어만 고쳐라.
 고치고 rN 배포. 고치기 전/후 URL과 재현 결과만 짧게 보고.
 ```
 
-### 2-5. Slack으로 지시할 때 (권장 · 회사)
+### 2-5. Slack으로 지시할 때 (권장 · 회사 · PC-off)
 
 **방법**
 
 1. Muse가 들어 있는 채널(또는 DM)을 연다.  
 2. `@Muse`(실제 앱 표시 이름)를 멘션한다.  
-3. **한 메시지 = 요청 하나.** 이어서는 같은 **스레드**에만 달는다.  
-4. 끝나면 스레드에 `?v=rN` URL + 뭐가 바뀌었는지 보고하라고 못 박는다.
+3. **한 메시지 = 요청 하나.** 이어서는 같은 **스레드**에만 달다.  
+4. Muse에게 **코드 말고 `MUSE-REQUEST.md`만** push하라고 못 박는다.  
+5. Cloud 채팅에 타이머 Listening이 켜져 있으면 자동 처리된다.
 
 **첫 메시지 (복붙 · 멘션만 고치기)**
 
 ```text
 @Muse
-[당일권] 작업 요청
+[당일권] 작업 요청 — MUSE-REQUEST.md 만
 
-레포: publicw-dev/later-proposal-proto (Pages main)
-라이브: https://publicw-dev.github.io/later-proposal-proto/
-정본: 취향 여러 개 고르기 → 짜잔(맞춤 하나) → 앱 안 실행. 마지막 말만 패치 금지.
+레포: publicw-dev/later-proposal-proto
+파일: 루트 MUSE-REQUEST.md 만 덮어써서 main push (코드/PR 만들지 마)
+본문 예:
+# Muse 요청
+[한 가지만]
+요청 시각: (지금)
 
-요청: [여기 한 가지만 — 예: 짜잔에서 봉준호 골랐는데 intake가 나오면 매칭 고쳐라]
-
-규칙: cream/테라코타 UI 금지 · needAccess 유지 · 했어요→취향 저장 · ASSET_V rN 올리고 push
-보고: 이 스레드에 라이브 URL(?v=rN) + 변경 파일 + 확인 방법. 가능하면 publicw@gmail.com 에도 [당일권] 요약.
-```
-
-**이어서 (같은 스레드)**
-
-```text
-@Muse 위 요청만. 새 기능 제안하지 말고 고쳐서 URL 남겨.
-```
-
-**상태 확인**
-
-```text
-@Muse 지금 라이브 ?v= 몇이고, 온보딩→짜잔 플로우 살아 있는지 확인해. 코드 수정 없이 보고만.
+끝나면 Cloud가 처리·Pages·메일한다. 너는 파일 push 결과만 이 스레드에.
 ```
 
 **긴급 한 줄**
 
 ```text
-@Muse [당일권] later-proposal-proto: [요청]. 취향→짜잔→오늘하나 지켜. rN 배포 후 이 스레드+메일 보고.
+@Muse [당일권] later-proposal-proto MUSE-REQUEST.md 만 덮어써 push. 요청: [한 줄]. 코드 손대지 마.
 ```
 
 봇 이름이 `Muse`가 아니면 `@` 뒤만 워크스페이스에 맞게 바꾼다.
@@ -207,7 +210,7 @@ Muse가 말한 그대로인 경우가 많다. **코드 문제가 아니라 GitHu
 저장 직후 Slack에서:
 
 ```text
-@Muse later-proposal-proto 쓰기 테스트: MUSE-WRITE-TEST.md 하나 추가하는 PR 만들어. main 직접 push는 실패해도 PR이면 OK. 링크만 이 스레드에.
+@Muse later-proposal-proto 쓰기 테스트: MUSE-REQUEST.md 한 줄 바꿔 main 또는 PR로 올려. 링크만 이 스레드에.
 ```
 
 ### 3-2. 그래도 막히면
@@ -216,23 +219,17 @@ Muse가 말한 그대로인 경우가 많다. **코드 문제가 아니라 GitHu
 |------|--------|
 | 레포 검색 0건 / 404 | 위 3-1에서 레포 미선택. 다시 Configure |
 | Contents가 Read only | Configure → Permissions → Contents를 Read and write로 올리고 승인 |
-| `main`에 직접 push 거부 | Muse에게 **브랜치+PR**만 시키면 됨. Pages는 PR 머지 후 갱신 |
+| `main`에 직접 push 거부 | Muse에게 **브랜치+PR**만 시키면 됨. 사람이 머지하면 Action+Cloud가 봄 |
 | branch protection | `later-proposal-proto` Settings → Branches. 규칙이 있으면 Muse는 PR, 사람이 머지 |
 | Slack만 연결·GitHub 미연결 | Muse 설정에서 GitHub 커넥터 다시 Connect |
+| Muse는 올렸는데 Cloud 무반응 | Cursor Cloud에서 **이 에이전트 채팅** Listening·`muse-request-watch` 타이머 확인 |
 
-### 3-3. Muse가 쓸 수 있는 현실적인 배포 루프
+### 3-3. Muse가 쓸 수 있는 현실적인 배포 루프 (PC-off)
 
-1. Slack `@Muse` → 브랜치에 커밋 + **PR 생성**  
-2. 사람(또는 폰 GitHub)이 **Merge**  
-3. Pages 반영 확인: `https://publicw-dev.github.io/later-proposal-proto/?v=rN`
-
-`git push` / `gh` CLI는 Muse 쪽에서 안 되거나 금지인 경우가 많다. **공식 GitHub 커넥터(파일 커밋·PR)** 기준으로 지시할 것.
-
-Slack에 이렇게 말해 두면 됨:
-
-```text
-@Muse 앞으로는 main에 직접 push하지 말고 feat/dangil-* 브랜치 + PR로만 올려. 머지는 내가 한다. PR URL을 이 스레드에 남겨.
-```
+1. Slack `@Muse` → **`MUSE-REQUEST.md`만** 커밋/푸시 (또는 PR → 머지)  
+2. Action이 `MUSE-WAKE.json` / `[MUSE-WAKE]` Issue 갱신 (백업)  
+3. Cloud 타이머가 요청 처리 → Pages `?v=rN`  
+4. 확인: `https://publicw-dev.github.io/later-proposal-proto/?v=rN`
 
 ---
 
@@ -242,6 +239,7 @@ Slack에 이렇게 말해 두면 됨:
 - 비밀키·토큰을 채팅/커밋에 넣기
 - 기획 정본 무시하고 새 제품으로 갈아엎기 (물어보기 전)
 - “검수 PASS”만 쓰고 I/O·실행가능성 미확인
+- **코드 직접 대규모 수정** (정본은 Cloud가 `MUSE-REQUEST.md`를 읽고 처리)
 
 ---
 
@@ -249,9 +247,10 @@ Slack에 이렇게 말해 두면 됨:
 
 | 용도 | URL |
 |------|-----|
-| 최신 (캐시 무시) | `https://publicw-dev.github.io/later-proposal-proto/?v=r25` |
-| 미리보기(저장 안 됨) | `https://publicw-dev.github.io/later-proposal-proto/?v=r25&look=1&from=child` |
+| 최신 (캐시 무시) | `https://publicw-dev.github.io/later-proposal-proto/?v=r33` |
+| 미리보기(저장 안 됨) | `https://publicw-dev.github.io/later-proposal-proto/?v=r33&look=1&from=child` |
 | 온보딩 강제 | 시크릿 창으로 열기 (localStorage 비움) |
+| Muse 요청 파일 | `https://github.com/publicw-dev/later-proposal-proto/blob/main/MUSE-REQUEST.md` |
 | Muse GitHub App 설정 | https://github.com/settings/installations |
 | Meta Muse AI 앱 | https://github.com/apps/meta-muse-ai |
 
@@ -262,11 +261,11 @@ Slack에 이렇게 말해 두면 됨:
 채팅/메일:
 
 ```text
-당일권 later-proposal-proto: 정본(취향→짜잔→오늘 하나) 지켜서 [요청]. cream UI 금지. rN 배포 후 URL+증적. publicw@gmail.com 보고.
+당일권 later-proposal-proto: MUSE-REQUEST.md 만 push. 요청 [한 줄]. Cloud 타이머가 처리.
 ```
 
 Slack:
 
 ```text
-@Muse [당일권] later-proposal-proto: [요청]. 취향→짜잔→오늘하나. rN 배포 후 이 스레드에 URL.
+@Muse [당일권] later-proposal-proto MUSE-REQUEST.md 만 덮어써 push. 요청: [한 줄]. 코드 손대지 마.
 ```

@@ -1,0 +1,8 @@
+{
+  "sha": "pending-after-push",
+  "t": "2026-12-15T13:05:00Z",
+  "excerpt": "취향 고른 뒤 다음 행동이 자연스럽게 이어지는지 점검 — R33 처리 중. Source of truth: MUSE-REQUEST.md",
+  "source": "MUSE-REQUEST.md",
+  "note": "File content is source of truth. Cloud timer polls this repo; Action is durable backup wake artifact.",
+  "slack": "No dedicated Slack wake channel id in repo docs — Slack @Muse is for Muse write path, not Cloud subscribe."
+}

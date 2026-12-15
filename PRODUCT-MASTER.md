@@ -2,7 +2,7 @@
 
 - 작성: 2026-12-15
 - 상태: **정본 (이 파일이 제품 판단의 기준)**
-- 라이브: https://publicw-dev.github.io/later-proposal-proto/?v=r32
+- 라이브: https://publicw-dev.github.io/later-proposal-proto/?v=r33
 - Muse 원격 명령: `plan/meetings/20261215-MUSE-COMMANDS.md` (Pages 미러: `MUSE-COMMANDS.md`)
 - Muse 요청 수신: `MUSE-REQUEST.md` → **Cloud Agent + 타이머 감시** (집 PC 끄고 밖=Muse). 로컬 `watch-muse-request.ps1`은 밖용 아님.
 - 코드: `prototypes/later-proposal/`

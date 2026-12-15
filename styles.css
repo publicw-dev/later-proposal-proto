@@ -156,13 +156,25 @@ html, body {
 .invite-alt.is-done { opacity: 0.55; text-decoration: line-through; }
 
 .reveal-tease {
+  display: block;
+  width: 100%;
   margin: 18px 0 24px;
   padding: 14px 16px;
+  border: none;
   border-left: 3px solid var(--mark);
+  border-radius: 0;
   background: var(--accent-soft);
+  font: inherit;
   font-size: 0.95rem;
   line-height: 1.5;
+  text-align: left;
   color: var(--ink);
+  cursor: pointer;
+}
+.reveal-tease.is-action:hover,
+.reveal-tease.is-action:focus-visible {
+  background: color-mix(in srgb, var(--accent-soft) 70%, var(--mark));
+  outline: none;
 }
 .reveal-tease span {
   font-weight: 700;
