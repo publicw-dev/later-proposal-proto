@@ -22,7 +22,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r31b";
+const ASSET_V = "r32";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -326,7 +326,8 @@ function ensureDefaultProfile() {
   if (profile()) return profile();
   const band = catalog.bands.find((b) => b.id === "a40") || catalog.bands[2];
   const age = Math.round((band.min + band.max) / 2);
-  setProfile({ age, band: band.id, bandLabel: band.label });
+  // silent: matching용 기본값. 화면에는 나이대를 찍지 않음(고르기 전).
+  setProfile({ age, band: band.id, bandLabel: band.label, silent: true });
   return profile();
 }
 
@@ -548,7 +549,7 @@ function renderProfile() {
     }
     const band = catalog.bands.find((b) => b.id === bandId);
     const age = Math.round((band.min + Math.min(band.max, band.min + 9)) / 2);
-    setProfile({ age, band: band.id, bandLabel: band.label });
+    setProfile({ age, band: band.id, bandLabel: band.label, silent: false });
     goHome();
   };
   bindGoes();
@@ -631,7 +632,7 @@ function renderHome() {
 
     <p class="section-label">${h.secMe}</p>
     <div class="me-strip">
-      <p class="hint">${h.withTaste}${p?.bandLabel ? ` · ${p.bandLabel}` : ""}</p>
+      <p class="hint">${h.withTaste}${p?.bandLabel && !p.silent ? ` · ${p.bandLabel}` : ""}</p>
       <div class="taste-chips">${tastes
         .slice(0, 10)
         .map((t) => `<span class="taste-chip">${t.name}</span>`)
