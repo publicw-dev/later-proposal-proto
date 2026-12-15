@@ -22,7 +22,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r30";
+const ASSET_V = "r31";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -318,6 +318,8 @@ function syncChrome() {
   $("#btnSend").hidden = fromChild || isLookOnly();
   const onMotive = parseRoute().name === "motive" || (needsMotive() && parseRoute().name === "home");
   $("#app")?.classList.toggle("is-motive", !!onMotive);
+  const actions = $(".top-actions");
+  if (actions) actions.hidden = !!onMotive;
 }
 
 function ensureDefaultProfile() {
@@ -490,7 +492,7 @@ function renderReveal() {
   $("#eyebrow").textContent = catalog.shell.eyebrow;
   main().innerHTML = `
     <div class="reveal-screen">
-      <p class="reveal-kicker">맞춤 결과</p>
+      <p class="motive-line">${catalog.home.motiveLine}</p>
       <h2 class="headline">${rv.headline}</h2>
       <p class="lead">${rv.lead}</p>
       <div class="taste-chips">
@@ -498,14 +500,8 @@ function renderReveal() {
       </div>
       ${
         hero
-          ? `<button type="button" class="card card-hero" data-go="#/gem/${hero.id}">
-              <p class="kicker">${hero.kind}${hero.minutes ? ` · 약 ${hero.minutes}분` : ""}</p>
-              <h3>${hero.title}</h3>
-              <p>${hero.oneLiner}</p>
-              ${hero.needAccess ? `<p class="legal-line">${rv.needAccess}</p>` : ""}
-              <div class="cta-row"><span>${catalog.home.open}</span></div>
-            </button>`
-          : `<p class="banner">맞는 할 일을 찾지 못했습니다. 좋아하는 것을 더 고르세요.</p>`
+          ? `<p class="reveal-tease"><span>${rv.tease}</span> · ${hero.title}</p>`
+          : `<p class="banner">${rv.empty}</p>`
       }
       <button type="button" class="btn primary block" data-go="#/">${rv.cta}</button>
       <button type="button" class="btn ghost block" data-go="#/onboard">${catalog.home.toTaste}</button>
@@ -619,16 +615,6 @@ function renderHome() {
   const alts = picks.slice(1);
   const heroHits = hero ? matchedNames(hero) : [];
   const heroDone = hero && done[hero.id] === todayKey();
-  const heroMeta = hero
-    ? [hero.place, hero.minutes ? `약 ${hero.minutes}분` : ""].filter(Boolean).join(" · ")
-    : "";
-  const heroNote = [
-    hero && hero.feedsTaste === false ? "이 실천은 취향을 바꾸지 않습니다." : "",
-    hero && hero.needAccess ? catalog.gem.needAccess : "",
-  ]
-    .filter(Boolean)
-    .map((t) => `<p class="legal-line">${t}</p>`)
-    .join("");
 
   const p = profile();
   const note = isLookOnly() ? "" : String(read(K.lifeNote, { text: "" }).text || "");
@@ -644,67 +630,59 @@ function renderHome() {
     <p class="lead dash-lead">${h.dashLead}</p>
 
     <p class="section-label">${h.secMe}</p>
-    <div class="dash-panel">
-      <p class="hint">${p?.bandLabel || ""} · ${h.withTaste}</p>
+    <div class="me-strip">
+      <p class="hint">${h.withTaste}${p?.bandLabel ? ` · ${p.bandLabel}` : ""}</p>
       <div class="taste-chips">${tastes
         .slice(0, 10)
         .map((t) => `<span class="taste-chip">${t.name}</span>`)
         .join("")}</div>
-      <div class="nav-row" style="margin-top:10px">
-        <button type="button" class="btn ghost" data-go="#/onboard">${h.toTaste}</button>
-        <button type="button" class="btn ghost" data-go="#/profile">${h.toProfile}</button>
+      <div class="nav-row">
+        <button type="button" class="text-btn" data-go="#/onboard">${h.toTaste}</button>
+        <button type="button" class="text-btn" data-go="#/profile">${h.toProfile}</button>
       </div>
     </div>
 
-    <p class="section-label">${h.secNote}</p>
-    <div class="dash-panel">
+    <p class="section-label">${h.secToday}</p>
+    <p class="hint">${h.stepHint}</p>
+    ${
+      hero
+        ? `<button type="button" class="invite-letter ${heroDone ? "is-done" : ""}" data-go="#/gem/${hero.id}">
+            <p class="invite-kicker">${h.secToday}${hero.place ? ` · ${hero.place}` : ""}</p>
+            <h3>${hero.title}</h3>
+            <p>${hero.oneLiner}</p>
+            ${heroHits.length ? `<p class="match">${heroHits.join(" · ")}</p>` : ""}
+            ${hero.feedsTaste === false ? `<p class="legal-line">이 초대는 취향을 바꾸지 않습니다.</p>` : ""}
+            <span class="invite-open">${heroDone ? "다시 보기" : h.open}</span>
+          </button>`
+        : `<p class="banner">${h.inviteEmpty}</p>`
+    }
+
+    <details class="simple-more" ${note ? "open" : ""}>
+      <summary>${h.secNote}</summary>
       <p class="hint">${h.noteHint}</p>
       <label class="date-lab">${h.noteLabel}
         <textarea id="lifeNote" maxlength="280" rows="3" placeholder="${h.notePlaceholder}" ${isLookOnly() ? "disabled" : ""}>${note.replace(/</g, "&lt;")}</textarea>
       </label>
       ${isLookOnly() ? "" : `<button type="button" class="btn primary block" id="saveNote">${h.noteSave}</button>`}
-    </div>
-
-    <p class="section-label">${h.secToday}</p>
-    <p class="hint">${h.stepHint}</p>
-    <div class="cards">
-      ${
-        hero
-          ? `<button type="button" class="card card-hero ${heroDone ? "is-done" : ""}" data-go="#/gem/${hero.id}">
-          <div class="card-top">
-            <p class="kicker">${hero.kind}${heroMeta ? ` · ${heroMeta}` : ""}</p>
-            ${modeBadge(hero)}
-          </div>
-          <h3>${hero.title}</h3>
-          <p>${hero.oneLiner}</p>
-          ${heroHits.length ? `<p class="match">${heroHits.join(" · ")}</p>` : ""}
-          ${heroNote}
-          <div class="cta-row"><span>${heroDone ? "다시 보기" : h.open}</span></div>
-        </button>`
-          : `<p class="banner">지금은 붙잡을 한 걸음이 비어 있습니다. 취향을 더 고르면 채워집니다.</p>`
-      }
-    </div>
+    </details>
 
     ${
       alts.length
-        ? `<p class="section-label">${h.secNext}</p>
-        <div class="cards">${alts
-          .map((g) => {
-            const isDone = done[g.id] === todayKey();
-            return `<button type="button" class="card card-alt ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">
-            <span class="alt-kind">${g.kind}</span>
-            <span class="alt-title">${g.title}</span>
-          </button>`;
-          })
-          .join("")}</div>`
+        ? `<details class="simple-more">
+            <summary>${h.secNext}</summary>
+            <ul class="invite-alts">${alts
+              .map((g) => {
+                const isDone = done[g.id] === todayKey();
+                return `<li><button type="button" class="text-btn invite-alt ${isDone ? "is-done" : ""}" data-go="#/gem/${g.id}">${g.title}</button></li>`;
+              })
+              .join("")}</ul>
+          </details>`
         : ""
     }
 
     <p class="section-label">${h.secTalk}</p>
-    <div class="dash-panel">
-      <p class="hint">${h.talkHint}</p>
-      <a class="btn ghost block" href="${h.talkMailto}">${h.talkCta}</a>
-    </div>
+    <p class="hint">${h.talkHint}</p>
+    <a class="btn ghost block" href="${h.talkMailto}">${h.talkCta}</a>
   `;
   bindGoes();
   const saveNote = $("#saveNote");
@@ -811,11 +789,9 @@ function renderGem(id) {
   const g = gems.items.find((x) => x.id === id);
   if (!g) return go("#/");
   const hits = matchedNames(g);
-  const meta = [g.place, g.minutes ? `${g.minutes}분` : ""].filter(Boolean).join(" · ");
+  const meta = g.place || "";
   const done = doneMap();
   const isDone = done[g.id] === todayKey();
-  const stepsDone = isLookOnly() ? {} : read(K.step, {});
-  const doneSet = new Set(stepsDone[stepKey(id)] || []);
   const reflects = isLookOnly() ? {} : read(K.reflect, {});
   const savedReflect = reflects[stepKey(id)] || "";
   const hasExternal = g.urlKey && allowlist.urls[g.urlKey];
@@ -825,20 +801,17 @@ function renderGem(id) {
        <button type="button" class="btn ghost block" id="undoGem">${catalog.gem.undo}</button>`
     : `<button type="button" class="btn primary block" id="doneGem">${catalog.gem.done}</button>`;
 
-  $("#eyebrow").textContent = g.kind;
+  $("#eyebrow").textContent = catalog.gem.eyebrow;
   main().innerHTML = `
     <button type="button" class="text-btn back" data-go="#/">← ${catalog.gem.back}</button>
     <div class="gem-head">
-      <div class="card-top">
-        <p class="kicker">${g.kind}</p>
-        ${modeBadge(g)}
-      </div>
+      <p class="motive-line">${catalog.home.motiveLine}</p>
       <h2 class="headline gem-title">${g.title}</h2>
       <p class="lead">${g.oneLiner}</p>
       ${meta ? `<p class="meta">${meta}</p>` : ""}
     </div>
 
-    <section class="panel">
+    <section class="invite-why">
       <p class="panel-label">${hits.length ? catalog.gem.matched : catalog.gem.general}</p>
       <p>${g.whyBest}</p>
       ${hits.length ? `<p class="match">${hits.join(" · ")}</p>` : ""}
@@ -846,19 +819,15 @@ function renderGem(id) {
     </section>
 
     ${
-      cap
-        ? `<section class="panel">
-            <p class="panel-label">${catalog.gem.capture}</p>
-            <p class="legal-line">${catalog.gem.captureHint}</p>
-            <label class="date-lab">${cap.label}
-              <input type="text" id="captureIn" maxlength="40" placeholder="${cap.placeholder || ""}" autocomplete="off" />
-            </label>
-            <p class="legal-line" id="captureErr" hidden>${catalog.gem.captureNeed}</p>
+      (g.steps || []).length
+        ? `<section class="invite-tips">
+            <p class="panel-label">${catalog.gem.steps}</p>
+            <ul class="tip-list">
+              ${(g.steps || []).map((s) => `<li><strong>${s.t}</strong> — ${s.d}</li>`).join("")}
+            </ul>
           </section>`
         : ""
     }
-
-    ${doneBlock}
 
     ${
       g.timer
@@ -870,31 +839,30 @@ function renderGem(id) {
         : ""
     }
 
-    <section class="panel">
-      <p class="panel-label">${catalog.gem.steps}</p>
-      <ol class="step-list" id="stepList">
-        ${(g.steps || [])
-          .map(
-            (s, i) => `<li class="${doneSet.has(i) ? "is-on" : ""}">
-            <button type="button" class="step-check" data-step="${i}" aria-pressed="${doneSet.has(i)}">
-              <span class="step-num">${i + 1}</span>
-              <span class="step-body"><strong>${s.t}</strong><span>${s.d}</span></span>
-            </button>
-          </li>`
-          )
-          .join("")}
-      </ol>
-    </section>
+    ${
+      cap
+        ? `<section class="invite-capture">
+            <p class="panel-label">${catalog.gem.capture}</p>
+            <p class="legal-line">${catalog.gem.captureHint}</p>
+            <label class="date-lab">${cap.label}
+              <input type="text" id="captureIn" maxlength="40" placeholder="${cap.placeholder || ""}" autocomplete="off" />
+            </label>
+            <p class="legal-line" id="captureErr" hidden>${catalog.gem.captureNeed}</p>
+          </section>`
+        : ""
+    }
 
     ${
       g.reflect
-        ? `<section class="panel">
+        ? `<section class="invite-capture">
             <label class="date-lab">${catalog.gem.reflect}
               <textarea id="reflectIn" rows="2" maxlength="120" placeholder="${g.reflect}">${savedReflect}</textarea>
             </label>
           </section>`
         : ""
     }
+
+    ${doneBlock}
 
     ${
       hasExternal
@@ -905,21 +873,6 @@ function renderGem(id) {
         : ""
     }
   `;
-
-  main().querySelectorAll("[data-step]").forEach((b) =>
-    b.addEventListener("click", () => {
-      const i = Number(b.dataset.step);
-      const map = read(K.step, {});
-      const key = stepKey(id);
-      const set = new Set(map[key] || []);
-      if (set.has(i)) set.delete(i);
-      else set.add(i);
-      map[key] = [...set];
-      write(K.step, map);
-      track("step_toggle", { id, i });
-      renderGem(id);
-    })
-  );
 
   const reflectIn = $("#reflectIn");
   if (reflectIn) {

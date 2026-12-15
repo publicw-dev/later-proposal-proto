@@ -2,7 +2,7 @@
 
 - 작성: 2026-12-15
 - 상태: **정본 (이 파일이 제품 판단의 기준)**
-- 라이브: https://publicw-dev.github.io/later-proposal-proto/?v=r30
+- 라이브: https://publicw-dev.github.io/later-proposal-proto/?v=r31
 - Muse 원격 명령: `plan/meetings/20261215-MUSE-COMMANDS.md` (Pages 미러: `MUSE-COMMANDS.md`)
 - Muse 요청 수신: `MUSE-REQUEST.md` → **Cloud Agent** 경로 권장 (집 PC 끄고 밖=Muse)
 - 코드: `prototypes/later-proposal/`
@@ -25,7 +25,8 @@
 
 CEO: “당일권은 My Life as a … 때문에 중요. 그것만 강조된 건 아님. 유한한 목숨 → 보람·즐겁게 — 긍정 모티베이션.”  
 CEO: “너무 오늘 할 일로만 특정 짓지 말 것.” · Muse: 대시보드·창구로 보완.  
-R30: `#/motive` 게이트 · 브랜드 위계(시그니처 > 당일권).
+R30: `#/motive` 게이트 · 브랜드 위계(시그니처 > 당일권).  
+R31: 취향 이후도 초대 뼈대 — reveal에 할 일 카드 없음 · 홈은 초대장(invite-letter)이 먼저 · 젬은 체크리스트 숙제 UI 제거.
 
 ---
 
