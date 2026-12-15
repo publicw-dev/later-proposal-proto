@@ -12,4 +12,4 @@ R30은 첫 화면만 맞고, 취향 이후가 할 일 앱처럼 읽혔음 → R3
 - reveal: 할 일 카드 제거 → 취향 확인 + 오늘의 초대 한 줄 예고 → 창구로
 - 홈: 동기 → 나(얇게) → **오늘의 당일권 초대장** → 방향/더보기(접힘) → 소통
 - 초대 상세: 번호 체크리스트 제거, 「남겼어요」, 팁 문장만
-- 라이브: https://publicw-dev.github.io/later-proposal-proto/?v=r31
+- 라이브: https://publicw-dev.github.io/later-proposal-proto/?v=r31b

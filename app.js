@@ -22,7 +22,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r31";
+const ASSET_V = "r31b";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);
@@ -647,10 +647,10 @@ function renderHome() {
     ${
       hero
         ? `<button type="button" class="invite-letter ${heroDone ? "is-done" : ""}" data-go="#/gem/${hero.id}">
-            <p class="invite-kicker">${h.secToday}${hero.place ? ` · ${hero.place}` : ""}</p>
+            <p class="invite-kicker">${hero.place || catalog.shell.brand}</p>
             <h3>${hero.title}</h3>
             <p>${hero.oneLiner}</p>
-            ${heroHits.length ? `<p class="match">${heroHits.join(" · ")}</p>` : ""}
+            ${heroHits.length ? `<p class="match">맞춘 이름 · ${heroHits.join(" · ")}</p>` : ""}
             ${hero.feedsTaste === false ? `<p class="legal-line">이 초대는 취향을 바꾸지 않습니다.</p>` : ""}
             <span class="invite-open">${heroDone ? "다시 보기" : h.open}</span>
           </button>`
@@ -814,8 +814,8 @@ function renderGem(id) {
     <section class="invite-why">
       <p class="panel-label">${hits.length ? catalog.gem.matched : catalog.gem.general}</p>
       <p>${g.whyBest}</p>
-      ${hits.length ? `<p class="match">${hits.join(" · ")}</p>` : ""}
-      ${g.needAccess ? `<p class="legal-line">${catalog.gem.needAccess}</p>` : ""}
+      ${hits.length ? `<p class="match">맞춘 이름 · ${hits.join(" · ")}</p>` : ""}
+      ${g.needAccess && catalog.gem.needAccess ? `<p class="legal-line">${catalog.gem.needAccess}</p>` : ""}
     </section>
 
     ${
