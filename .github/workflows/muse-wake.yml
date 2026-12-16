@@ -1,6 +1,11 @@
 # Durable wake when Muse updates MUSE-REQUEST.md.
 # Source of truth remains MUSE-REQUEST.md content.
-# Cloud Agent watches via subscribe_timer (muse-request-watch), not this Action alone.
+#
+# PC-off path that actually starts a Cloud Agent (NOT conversation timers):
+#   Cursor Automation webhook → POST below when secrets are set.
+#   Staff guidance: bots' Issue/@cursor comments are filtered; use webhook.
+#   Secrets (repo): CURSOR_AUTOMATION_WEBHOOK_URL, CURSOR_AUTOMATION_WEBHOOK_KEY
+# Artifacts (MUSE-WAKE.json / [MUSE-WAKE] Issue) are backups only — they do NOT wake Cloud.
 name: muse-wake
 
 on:
@@ -23,10 +28,72 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Build MUSE-WAKE.json + durable signals
-        id: wake
+      - name: POST Cursor Automation webhook (PC-off wake)
+        env:
+          WEBHOOK_URL: ${{ secrets.CURSOR_AUTOMATION_WEBHOOK_URL }}
+          WEBHOOK_KEY: ${{ secrets.CURSOR_AUTOMATION_WEBHOOK_KEY }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          REQ="MUSE-REQUEST.md"
+          if [ ! -f "$REQ" ]; then
+            echo "No MUSE-REQUEST.md — skip webhook"
+            exit 0
+          fi
+          if [ -z "${WEBHOOK_URL:-}" ] || [ -z "${WEBHOOK_KEY:-}" ]; then
+            echo "::warning::CURSOR_AUTOMATION_WEBHOOK_URL / CURSOR_AUTOMATION_WEBHOOK_KEY not set — skip Cloud wake POST. Artifacts only. See PC-OFF-WAKE.md"
+            echo "webhook=skipped_no_secrets" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          EXCERPT="$(awk '/^## 처리/{exit} {print}' "$REQ" | head -c 1200 | tr '\r' ' ')"
+          export SHA EXCERPT
+          BODY="$(python3 - <<'PY'
+          import json, os
+          excerpt = os.environ.get("EXCERPT", "").strip()
+          sha = os.environ["SHA"]
+          context = (
+            "MUSE-REQUEST.md changed on later-proposal-proto main. "
+            "Source of truth: repo root MUSE-REQUEST.md. "
+            f"commit={sha}. "
+            "Read MUSE-REQUEST.md. If ## 처리 already covers this request, noop. "
+            "Else implement the request (prefer one focused fix), deploy Pages with ?v=rN, "
+            "append ## 처리 to MUSE-REQUEST.md, email publicw@gmail.com subject [당일권]. "
+            "Do not rely on conversation timers.\n\n"
+            f"Excerpt:\n{excerpt}"
+          )
+          print(json.dumps({
+            "context": context,
+            "sha": sha,
+            "source": "MUSE-REQUEST.md",
+            "repo": "publicw-dev/later-proposal-proto",
+          }, ensure_ascii=False))
+          PY
+          )"
+
+          HTTP="$(curl -sS -o /tmp/cursor-webhook-out.txt -w '%{http_code}' \
+            --request POST \
+            --url "$WEBHOOK_URL" \
+            --header "Authorization: Bearer ${WEBHOOK_KEY}" \
+            --header 'Content-Type: application/json' \
+            --data "$BODY" || true)"
+
+          echo "webhook_http=$HTTP" >> "$GITHUB_STEP_SUMMARY"
+          echo "Webhook HTTP $HTTP"
+          head -c 2000 /tmp/cursor-webhook-out.txt || true
+          echo
+          case "$HTTP" in
+            2*) echo "webhook=ok" >> "$GITHUB_STEP_SUMMARY" ;;
+            *)
+              echo "::error::Cursor automation webhook failed HTTP=$HTTP"
+              exit 1
+              ;;
+          esac
+
+      - name: Write MUSE-WAKE.json + Issue backup
         env:
           GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
           REQ="MUSE-REQUEST.md"
@@ -35,27 +102,22 @@ jobs:
             exit 0
           fi
 
-          SHA="${{ github.sha }}"
           T="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          # Excerpt: strip processing section for wake body, keep request head
-          EXCERPT="$(awk '
-            BEGIN { n=0 }
-            /^## 처리/ { exit }
-            { print; n++ }
-            END { }
-          ' "$REQ" | head -c 1200 | tr '\r' ' ')"
+          EXCERPT="$(awk '/^## 처리/{exit} {print}' "$REQ" | head -c 1200 | tr '\r' ' ')"
           EXCERPT_ONE_LINE="$(printf '%s' "$EXCERPT" | tr '\n' ' ' | sed 's/  */ /g' | head -c 500)"
+          export SHA T EXCERPT
 
-          python3 - <<'PY' "$SHA" "$T" "$EXCERPT"
-          import json, sys, pathlib
-          sha, t, excerpt = sys.argv[1], sys.argv[2], sys.argv[3]
+          python3 - <<'PY'
+          import json, os, pathlib
+          sha, t = os.environ["SHA"], os.environ["T"]
+          excerpt = os.environ.get("EXCERPT", "").strip()
           payload = {
             "sha": sha,
             "t": t,
-            "excerpt": excerpt.strip(),
+            "excerpt": excerpt,
             "source": "MUSE-REQUEST.md",
-            "note": "File content is source of truth. Cloud timer polls this repo; Action is durable backup wake artifact.",
-            "slack": "No dedicated Slack wake channel id in repo docs — Slack @Muse is for Muse write path, not Cloud subscribe.",
+            "note": "File content is source of truth. Cloud wake = Cursor Automation webhook (secrets) or Push-to-branch automation — NOT conversation timers / Issue alone.",
+            "wake": "CURSOR_AUTOMATION_WEBHOOK_* secrets → muse-wake.yml POST",
           }
           pathlib.Path("MUSE-WAKE.json").write_text(
               json.dumps(payload, ensure_ascii=False, indent=2) + "\n",
@@ -68,7 +130,9 @@ jobs:
           print("wrote MUSE-WAKE.json and ops/muse-wake.ndjson")
           PY
 
-          # Commit wake artifacts (paths filter excludes these → no loop)
+          # Commit wake artifacts (paths filter excludes these → no Action loop).
+          # If a separate Cursor Automation uses "Push to branch" on all main pushes,
+          # that secondary push can double-fire — prefer Webhook-only OR filter in automation prompt.
           git config user.name "muse-wake-bot"
           git config user.email "muse-wake-bot@users.noreply.github.com"
           git add MUSE-WAKE.json ops/muse-wake.ndjson
@@ -79,9 +143,9 @@ jobs:
             git push origin HEAD:main
           fi
 
-          # Prefer Issue titled [MUSE-WAKE] (may not wake Cloud; timer is primary)
+          # Backup Issue — does NOT wake Cloud (bot comments filtered from @cursor / Issue-comment automations).
           TITLE='[MUSE-WAKE]'
-          BODY=$(printf '## Muse wake\n\n- sha: `%s`\n- t: %s\n- source: `MUSE-REQUEST.md` (source of truth)\n\n### Excerpt\n\n```\n%s\n```\n\nCloud Agent: poll later-proposal-proto `MUSE-REQUEST.md` vs `/workspace/ops/.muse-request.sha`.\n' "$SHA" "$T" "$EXCERPT")
+          BODY=$(printf '## Muse wake\n\n- sha: `%s`\n- t: %s\n- source: `MUSE-REQUEST.md` (source of truth)\n- Cloud wake: Automation webhook (if secrets set) — Issue is backup only\n\n### Excerpt\n\n```\n%s\n```\n' "$SHA" "$T" "$EXCERPT")
           EXISTING="$(gh issue list --repo "${{ github.repository }}" --search "in:title [MUSE-WAKE] is:open" --json number,title --jq 'map(select(.title=="[MUSE-WAKE]"))|.[0].number // empty' || true)"
           if [ -n "${EXISTING:-}" ]; then
             gh issue comment "$EXISTING" --repo "${{ github.repository }}" --body "$BODY" || true
@@ -90,7 +154,6 @@ jobs:
             gh issue create --repo "${{ github.repository }}" --title "$TITLE" --body "$BODY" || echo "Issue create skipped (token/permissions)"
           fi
 
-          # Comment on latest open PR if any (token allows)
           PR="$(gh pr list --repo "${{ github.repository }}" --state open --limit 1 --json number --jq '.[0].number // empty' || true)"
           if [ -n "${PR:-}" ]; then
             gh pr comment "$PR" --repo "${{ github.repository }}" --body "MUSE-WAKE sha=\`$SHA\` t=$T excerpt: $EXCERPT_ONE_LINE" || true

@@ -1,7 +1,9 @@
 # Muse로 밖에서 당일권 고치는 법
 
-**PC 꺼도 OK.** 회사/집 PC에 Cursor가 없어도, **GitHub에 연결된 Muse**가 `MUSE-REQUEST.md`만 올리면 된다.  
-Cloud Agent가 그 파일을 읽어 코드·Pages·메일까지 처리한다.
+**PC 꺼도 OK — 단, Cursor Automations가 켜져 있어야 한다.**  
+회사/집 PC에 Cursor가 없어도, **GitHub에 연결된 Muse**가 `MUSE-REQUEST.md`만 올리면 된다.  
+**정본 wake:** Cursor Automation (Webhook 또는 Push-to-branch) → **새** Cloud Agent.  
+대화 타이머·`[MUSE-WAKE]` Issue만으로는 **안 깨운다.** 상세: [`PC-OFF-WAKE.md`](./PC-OFF-WAKE.md).
 
 ---
 
@@ -9,26 +11,28 @@ Cloud Agent가 그 파일을 읽어 코드·Pages·메일까지 처리한다.
 
 | 항목 | 사실 |
 |------|------|
-| PC off | **OK** — 집/회사 PC 전원 불필요 |
+| PC off | **OK** — 집/회사 PC 전원 불필요 (**Automation 활성 + webhook secrets 또는 Push 트리거** 전제) |
 | Muse가 할 일 | `later-proposal-proto` 루트 **`MUSE-REQUEST.md`만** 덮어써서 **main에 push** (코드 직접 수정 금지) |
-| Cloud가 할 일 | **이 Cloud Agent 채팅**의 **타이머(`muse-request-watch`, 60초)** 가 Listening 중일 때 fetch → 변경 감지 → 처리 → `## 처리` 기록 → Pages push → `publicw@gmail.com` 메일 |
-| 로컬 `ops/watch-muse-request.ps1` | **밖용 경로 아님.** 집 PC 감시 스크립트. PC-off 운영의 정본이 아님 |
-| 정직한 한계 | **이 Cloud 에이전트 대화 + 타이머가 Listening으로 살아 있어야** 자동 실행됨. 채팅을 죽이거나 타이머를 끄면 Muse가 올려도 Cloud는 안 움직임 |
-| 보조 신호 | `.github/workflows/muse-wake.yml` → `MUSE-WAKE.json` + Issue `[MUSE-WAKE]` (백업 아티팩트). **소스 오브 트루스는 항상 `MUSE-REQUEST.md` 본문** |
+| Cloud가 할 일 | **Automation이 띄운 Cloud Agent**가 `MUSE-REQUEST.md` 읽고 처리 → `## 처리` → Pages → `publicw@gmail.com` |
+| Action | `muse-wake.yml`: secrets 있으면 **Automation webhook POST** (진짜 wake). Issue/`MUSE-WAKE.json`은 백업만 |
+| 로컬 watch | 집 PC `*.ps1` / 싼 VM `ops/watch-muse-request.sh` — PC-off 정본 아님 (백업) |
+| 정직한 한계 | Automation 미생성·secrets 없으면 Muse push해도 Cloud **무반응**. 대화 타이머는 **내구 없음**(만료/빈 구독) |
+| 소스 오브 트루스 | 항상 **`MUSE-REQUEST.md` 본문** |
 
 ---
 
-### Muse → Cloud 파이프 (PC-off)
+### Muse → Cloud 파이프 (PC-off · 정본)
 
 ```text
 Muse (Slack/@Muse 또는 GitHub)
   → later-proposal-proto / MUSE-REQUEST.md  overwrite + push main
-  → (백업) GitHub Action muse-wake.yml → MUSE-WAKE.json + [MUSE-WAKE] Issue
-  → Cloud Agent 채팅 타이머 muse-request-watch (60s)
-       git fetch/pull → sha vs /workspace/ops/.muse-request.sha
-       변경 + ## 처리 없음 → 코드/배포/메일 → ## 처리 기록 → baseline 갱신
-  → 라이브 Pages + publicw@gmail.com
+  → GitHub Action muse-wake.yml
+       → POST Cursor Automation webhook  (CURSOR_AUTOMATION_WEBHOOK_* secrets)
+       → (백업) MUSE-WAKE.json + [MUSE-WAKE] Issue  ← Cloud를 깨우지 않음
+  → Automation이 Cloud Agent 기동 → 요청 처리 → Pages + 메일
 ```
+
+대안(secrets 없이 UI만): Automation 트리거 **Push to branch: main** (이중 기동 주의 → `PC-OFF-WAKE.md`).
 
 Muse / Slack에 항상 이렇게:
 
@@ -47,15 +51,15 @@ Muse / Slack에 항상 이렇게:
 | 라이브 (Pages) | `https://publicw-dev.github.io/later-proposal-proto/` |
 | 기획 정본 (모노레포에 있음) | `ai-agent-team-biz` → `plan/meetings/20261215-DANGILGWON-MASTER.md` |
 | 피드백 메일 | `publicw@gmail.com` · 제목 `[당일권]` |
-| Slack | Muse 앱이 워크스페이스에 연결됨 → **채널에서 `@Muse` (또는 설치된 봇 이름)**. Slack 채널 ID는 레포에 고정 없음 → Cloud wake는 **타이머**가 primary |
-| Cloud 감시 | Cursor Cloud Agent 채팅 · Listening · `muse-request-watch` (60s) + 최초 1회 90s poll |
+| Slack | Muse 앱 연결 → `@Muse`. Cloud wake는 **Automation** (Webhook/Push). 채팅 `subscribe_slack_*`는 만료·대화 종속 |
+| Cloud wake | Cursor Automations · [`PC-OFF-WAKE.md`](./PC-OFF-WAKE.md) · Action secrets |
 
 Muse에 **어느 레포를 붙였는지**에 따라 명령이 달라진다.
 
 - **A. Pages 레포만 연결** (`later-proposal-proto`) → 화면 코드는 여기 루트 (`index.html`, `app.js`, `styles.css`, `data/`)
 - **B. 모노레포 연결** (`ai-agent-team-biz`) → 소스는 `prototypes/later-proposal/`, 배포는 `.tmp-proto-deploy`에 복사 후 `later-proposal-proto`로 push
 
-회사에서는 보통 **A + Slack**이면 충분하다. **실행은 Cloud 타이머**가 한다.
+회사에서는 보통 **A + Slack**이면 충분하다. **실행은 Cursor Automation**이 한다.
 
 ### 지시 채널 우선순위 (회사)
 
@@ -222,13 +226,13 @@ Muse가 말한 그대로인 경우가 많다. **코드 문제가 아니라 GitHu
 | `main`에 직접 push 거부 | Muse에게 **브랜치+PR**만 시키면 됨. 사람이 머지하면 Action+Cloud가 봄 |
 | branch protection | `later-proposal-proto` Settings → Branches. 규칙이 있으면 Muse는 PR, 사람이 머지 |
 | Slack만 연결·GitHub 미연결 | Muse 설정에서 GitHub 커넥터 다시 Connect |
-| Muse는 올렸는데 Cloud 무반응 | Cursor Cloud에서 **이 에이전트 채팅** Listening·`muse-request-watch` 타이머 확인 |
+| Muse는 올렸는데 Cloud 무반응 | Automation 활성? Action 로그 webhook 200? secrets 설정? (`PC-OFF-WAKE.md`) |
 
 ### 3-3. Muse가 쓸 수 있는 현실적인 배포 루프 (PC-off)
 
 1. Slack `@Muse` → **`MUSE-REQUEST.md`만** 커밋/푸시 (또는 PR → 머지)  
-2. Action이 `MUSE-WAKE.json` / `[MUSE-WAKE]` Issue 갱신 (백업)  
-3. Cloud 타이머가 요청 처리 → Pages `?v=rN`  
+2. Action이 Automation **webhook POST** (secrets) + 백업 아티팩트  
+3. Automation Cloud Agent가 요청 처리 → Pages `?v=rN`  
 4. 확인: `https://publicw-dev.github.io/later-proposal-proto/?v=rN`
 
 ---
@@ -261,7 +265,7 @@ Muse가 말한 그대로인 경우가 많다. **코드 문제가 아니라 GitHu
 채팅/메일:
 
 ```text
-당일권 later-proposal-proto: MUSE-REQUEST.md 만 push. 요청 [한 줄]. Cloud 타이머가 처리.
+당일권 later-proposal-proto: MUSE-REQUEST.md 만 push. 요청 [한 줄]. Cursor Automation이 처리.
 ```
 
 Slack:
