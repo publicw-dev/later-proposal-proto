@@ -1,7 +1,7 @@
 {
-  "sha": "542f03676aca0955a733221bf224dabb2154e778",
-  "t": "2026-12-15T13:06:20Z",
-  "excerpt": "# Muse 요청\n\n다음 요청입니다. 라이브 대시보드 모바일 화면에서 글자가 잘리거나 버튼이 겹치는 곳이 있는지 점검하고, 있으면 하나를 골라 고친 뒤 결과 메일을 보내주세요.\n\n요청 시각: 2026-12-15 22:05 Asia/Seoul",
+  "sha": "690970e68d59b757f956d0c217e503db2a641048",
+  "t": "2026-12-16T12:17:11Z",
+  "excerpt": "# Muse 요청\n\n다음 요청입니다. 라이브 대시보드 모바일 화면에서 글자가 잘리거나 버튼이 겹치는 곳이 있는지 점검하고, 있으면 하나를 골라 고친 뒤 결과 메일을 보내주세요.\n\n요청 시각: 2026-12-15 22:05 Asia/Seoul\n\n---",
   "source": "MUSE-REQUEST.md",
   "note": "File content is source of truth. Cloud timer polls this repo; Action is durable backup wake artifact.",
   "slack": "No dedicated Slack wake channel id in repo docs — Slack @Muse is for Muse write path, not Cloud subscribe."
