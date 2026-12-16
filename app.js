@@ -22,7 +22,7 @@ let timerHandle = null;
 
 const $ = (s, el = document) => el.querySelector(s);
 const main = () => $("#main");
-const ASSET_V = "r33";
+const ASSET_V = "r34";
 const load = (p) =>
   fetch(`${p}?v=${ASSET_V}`, { cache: "no-store" }).then((r) => {
     if (!r.ok) throw new Error(p);

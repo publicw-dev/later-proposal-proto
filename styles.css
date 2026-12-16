@@ -276,6 +276,35 @@ html, body {
   border-color: var(--line-strong);
 }
 
+/* R34: narrow phones — 3 header chips were wrapping under each other
+   (안내 alone on row 2) and reading as overlap/cutoff next to brand. */
+@media (max-width: 400px) {
+  .top {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .top > div:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .top-actions {
+    max-width: none;
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: stretch;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .top-actions .chip {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 11px;
+    white-space: nowrap;
+    text-align: center;
+  }
+}
+
 .chip, .btn {
   font: inherit;
   cursor: pointer;
